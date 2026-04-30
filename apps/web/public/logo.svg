@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48">
+  <defs>
+    <filter id="lg2" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2" result="b"/>
+      <feFlood flood-color="#10b981" flood-opacity="0.3" result="c"/>
+      <feComposite in="c" in2="b" operator="in" result="d"/>
+      <feMerge>
+        <feMergeNode in="d"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Logomark (48x48) -->
+  <g transform="translate(0, 0)">
+    <rect x="4" y="4" width="40" height="40" rx="10" fill="#111111" stroke="#252525" stroke-width="1.5"/>
+    <rect x="8" y="8" width="16" height="32" rx="4" fill="#0a0a0a"/>
+    <rect x="24" y="8" width="16" height="32" rx="4" fill="#161616"/>
+    <path d="M24 20h16M24 28h16M32 8v32" stroke="#252525" stroke-width="1"/>
+    <rect x="32" y="28" width="8" height="12" rx="2" fill="#10b981" filter="url(#lg2)"/>
+    <rect x="32" y="8" width="8" height="12" rx="2" fill="#1e1e1e"/>
+    <rect x="24" y="28" width="8" height="12" rx="2" fill="#1e1e1e"/>
+    <rect x="24" y="8" width="8" height="12" rx="2" fill="#1e1e1e"/>
+    <rect x="32.5" y="28.5" width="7" height="11" rx="1.5" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.5"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text
+    x="58"
+    y="33"
+    font-family="'Bebas Neue', sans-serif"
+    font-size="30"
+    font-weight="400"
+    fill="#f2f2f2"
+    letter-spacing="0.08em"
+  >CopaTracker</text>
+</svg>

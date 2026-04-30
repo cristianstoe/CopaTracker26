@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Album outer shape -->
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#111111" stroke="#252525" stroke-width="2"/>
+  
+  <!-- Left page (dark) -->
+  <rect x="10" y="10" width="20" height="44" rx="6" fill="#0a0a0a"/>
+  
+  <!-- Right page (grid background) -->
+  <rect x="34" y="10" width="20" height="44" rx="6" fill="#161616"/>
+  
+  <!-- Vertical grid line -->
+  <path d="M44 10v44" stroke="#252525" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Horizontal grid lines -->
+  <path d="M34 26h20M34 42h20" stroke="#252525" stroke-width="1.5" stroke-linecap="round"/>
+  
+  <!-- Grid cells -->
+  <!-- Top-left -->
+  <rect x="36" y="12" width="6" height="12" rx="2" fill="#1e1e1e"/>
+  <!-- Top-right -->
+  <rect x="46" y="12" width="6" height="12" rx="2" fill="#1e1e1e"/>
+  <!-- Bottom-left -->
+  <rect x="36" y="28" width="6" height="12" rx="2" fill="#1e1e1e"/>
+  <!-- Bottom-right ACTIVE -->
+  <rect x="46" y="28" width="6" height="12" rx="2" fill="#10b981"/>
+  
+  <!-- Active cell inner shine -->
+  <rect x="47" y="29" width="4" height="10" rx="1" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="0.75"/>
+  
+  <!-- Active cell dot -->
+  <circle cx="49" cy="34" r="1.5" fill="rgba(255,255,255,0.9)"/>
+</svg>
