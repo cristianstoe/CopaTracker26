@@ -2,12 +2,31 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-import { dashboardApi } from '../lib/api'
+import { dashboardApi, stickerApi } from '../lib/api'
 import { getTopCollectedSections } from '../lib/section-helpers'
 import ProgressBar from '../components/ui/progress-bar'
-import Card from '../components/ui/card'
 import Confetti from '../components/animations/confetti'
+import Toast from '../components/ui/toast'
 import { DashboardSkeleton } from '../components/skeletons'
+
+/* ─── Stitch tokens (exact from design system) ─── */
+const C = {
+  bgPage:       '#050505',
+  glassBg:      'rgba(16, 16, 16, 0.7)',
+  glassBorder:  '#252525',
+  primary:      '#4edea3',
+  onPrimary:    '#003824',
+  secondary:    '#ffb95f',
+  tertiary:     '#adc6ff',
+  tertiaryContainer: '#71a1ff',
+  onBackground: '#e5e2e1',
+  onSurfaceVar: '#bbcabf',
+  surfaceHigh:  '#2a2a2a',
+  inputBg:      '#101010',
+  navHover:     '#181818',
+  iconCircle:   '#1a1a1a',
+  iconHover:    '#252525',
+} as const
 
 interface SectionProgress {
   section: string
@@ -16,20 +35,8 @@ interface SectionProgress {
   percent: number
 }
 
-interface RecentEvent {
-  id: number
-  type: string
-  userName: string | null
-  payload: Record<string, any> | null
-  createdAt: string
-}
-
 interface DashboardData {
-  album: {
-    id: number
-    name: string
-    inviteCode: string
-  }
+  album: { id: number; name: string; inviteCode: string }
   stats: {
     totalMain: number
     obtained: number
@@ -38,8 +45,15 @@ interface DashboardData {
     percent: number
   }
   sections: SectionProgress[]
-  recentEvents: RecentEvent[]
 }
+
+/* Reusable glass-card style object */
+const glassStyle = {
+  background: C.glassBg,
+  backdropFilter: 'blur(12px)',
+  WebkitBackdropFilter: 'blur(12px)',
+  border: `1px solid ${C.glassBorder}`,
+} as React.CSSProperties
 
 export default function DashboardPage() {
   const { id } = useParams<{ id: string }>()
@@ -51,299 +65,397 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [showConfetti, setShowConfetti] = useState(false)
 
+  /* Search / Add */
+  const [searchCode, setSearchCode] = useState('')
+  const [adding, setAdding] = useState(false)
+
+  /* Toast */
+  const [toastMessage, setToastMessage] = useState('')
+  const [toastVisible, setToastVisible] = useState(false)
+  const [toastVariant, setToastVariant] = useState<'success' | 'error'>('success')
+
+  const showToast = (message: string, variant: 'success' | 'error' = 'success') => {
+    setToastMessage(message)
+    setToastVariant(variant)
+    setToastVisible(true)
+    setTimeout(() => setToastVisible(false), 2000)
+  }
+
+  /* Load dashboard */
   useEffect(() => {
     if (!user || !albumId || isNaN(albumId)) return
     setLoading(true)
     dashboardApi.get(albumId)
       .then((res) => {
         setData(res)
-        // Trigger confetti when album reaches 100%
-        if (res.stats?.percent === 100) {
-          setShowConfetti(true)
-        }
+        if (res.stats?.percent === 100) setShowConfetti(true)
       })
       .catch((err) => console.error('Erro ao carregar dashboard:', err))
       .finally(() => setLoading(false))
   }, [user, albumId])
 
+  /* Add sticker */
+  const handleAddSticker = async () => {
+    const code = searchCode.trim().toUpperCase()
+    if (!code || !albumId) return
+    setAdding(true)
+    try {
+      await stickerApi.batch(albumId, [code])
+      showToast('Figurinha adicionada!')
+      setSearchCode('')
+      const res = await dashboardApi.get(albumId)
+      setData(res)
+      if (res.stats?.percent === 100) setShowConfetti(true)
+    } catch (err: any) {
+      showToast(err.data?.error || 'Erro ao adicionar figurinha', 'error')
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') handleAddSticker()
+  }
+
   const topSections = useMemo(() => getTopCollectedSections(data?.sections || [], 4), [data?.sections])
+  const stats = data?.stats
+
+  const userInitials = user?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || '?'
 
   if (!user) {
     return (
-      <div className="min-h-[100dvh] bg-transparent pb-24">
-        {/* Header skeleton */}
-        <div className="sticky top-0 z-20 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border-subtle)]">
-          <div className="max-w-md mx-auto px-4 py-3.5 flex items-center gap-3">
-            <div className="flex-shrink-0 w-9 h-9 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-[var(--border-subtle)]" />
-            <div className="flex-1 h-5 bg-[var(--bg-surface)] rounded-[var(--radius-sm)] skeleton" />
-          </div>
+      <div className="min-h-[100dvh] pb-24" style={{ backgroundColor: C.bgPage }}>
+        <div className="max-w-md mx-auto px-4 pt-5 pb-5">
+          <DashboardSkeleton />
         </div>
-        <DashboardSkeleton />
       </div>
     )
   }
 
-  const stats = data?.stats
-  const events = data?.recentEvents || []
-
-  function formatEventText(event: RecentEvent): string {
-    const actor = event.userName || 'Alguém'
-    const p = event.payload
-    switch (event.type) {
-      case 'sticker_added':
-        return p?.code ? `${actor} adicionou ${p.code}` : `${actor} adicionou uma figurinha`
-      case 'sticker_removed':
-        return p?.code ? `${actor} removeu ${p.code}` : `${actor} removeu uma figurinha`
-      case 'member_joined':
-        return `${actor} entrou no álbum`
-      case 'member_left':
-        return `${actor} removeu um membro`
-      case 'album_created':
-        return `Álbum criado`
-      case 'album_updated':
-        return `Álbum atualizado`
-      default:
-        return `${actor} realizou uma ação`
-    }
-  }
-
-  function timeAgo(dateStr: string): string {
-    const date = new Date(dateStr)
-    const now = new Date()
-    const diffMs = now.getTime() - date.getTime()
-    const diffMin = Math.floor(diffMs / 60000)
-    if (diffMin < 1) return 'agora'
-    if (diffMin < 60) return `${diffMin}min`
-    const diffH = Math.floor(diffMin / 60)
-    if (diffH < 24) return `${diffH}h`
-    const diffD = Math.floor(diffH / 24)
-    return `${diffD}d`
-  }
-
-  const eventIcon = (type: string): React.ReactNode => {
-    switch (type) {
-      case 'sticker_added': return <span className="text-xs">+</span>
-      case 'sticker_removed': return <span className="text-xs">−</span>
-      case 'member_joined':
-        return (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-        )
-      case 'member_left':
-        return (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-            <line x1="16" y1="11" x2="22" y2="5"/>
-            <line x1="22" y1="11" x2="16" y2="5"/>
-          </svg>
-        )
-      case 'album_created':
-        return (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-          </svg>
-        )
-      default: return <span className="text-xs">•</span>
-    }
-  }
-
-  const eventIconClass = (type: string) => {
-    switch (type) {
-      case 'sticker_added': return 'bg-[var(--accent-primary-dim)] text-[var(--accent-primary)]'
-      case 'sticker_removed': return 'bg-[var(--accent-danger-dim)] text-[var(--accent-danger)]'
-      case 'member_joined': return 'bg-[var(--accent-info-dim)] text-[var(--accent-info)]'
-      default: return 'bg-[var(--bg-hover)] text-[var(--text-muted)]'
-    }
-  }
-
   return (
-    <div className="min-h-[100dvh] bg-transparent pb-24">
-      {/* Header */}
-      <div className="sticky top-0 z-20 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border-subtle)]">
-        <div className="max-w-md mx-auto px-4 py-3.5 flex items-center gap-3">
-          <button
-            onClick={() => navigate('/')}
-            className="flex-shrink-0 w-9 h-9 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-base font-bold text-[var(--text-primary)] truncate">{data?.album.name || 'Álbum'}</h1>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-md mx-auto px-4 py-5 space-y-6">
+    <div className="min-h-[100dvh] pb-24" style={{ backgroundColor: C.bgPage }}>
+      <div className="max-w-md mx-auto px-4 pt-5 pb-5 space-y-5">
         {loading ? (
           <DashboardSkeleton />
         ) : !data ? (
           <div className="text-center py-16">
-            <p className="text-sm text-[var(--text-muted)]">Erro ao carregar dashboard.</p>
+            <p className="text-sm" style={{ color: C.onSurfaceVar }}>Erro ao carregar dashboard.</p>
           </div>
         ) : (
           <>
-            {/* Hero Progress */}
+            {/* ═════ Header ═════ */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+              className="flex items-center justify-between"
             >
-            <Card variant="elevated" className="p-5 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent-primary)]/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-              <div className="relative">
-                <div className="flex items-end justify-between mb-3">
-                  <div>
-                    <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-semibold mb-1">Progresso do álbum</p>
-                    <p className="text-5xl font-display text-[var(--accent-primary)] tracking-wider">
-                      {stats?.percent}<span className="text-xl text-[var(--text-muted)]">%</span>
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-2xl font-display text-[var(--text-primary)] tracking-wide">{stats?.obtained}</p>
-                    <p className="text-xs text-[var(--text-muted)]">de {stats?.totalMain}</p>
-                  </div>
-                </div>
-                <ProgressBar value={stats?.obtained || 0} max={stats?.totalMain || 980} size="lg" />
+              <div>
+                <h1
+                  className="text-lg font-semibold tracking-tight"
+                  style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.onBackground }}
+                >
+                  Copa<span style={{ color: C.primary }}>Tracker26</span>
+                </h1>
+                <p className="text-[11px] mt-0.5" style={{ color: C.onSurfaceVar }}>
+                  Álbum compartilhado · Copa 2026
+                </p>
               </div>
-            </Card>
+
+              <div className="flex items-center gap-2">
+                {/* Settings */}
+                <button
+                  onClick={() => navigate(`/albums/${albumId}/members`)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+                  style={{ backgroundColor: C.surfaceHigh, border: `1px solid ${C.glassBorder}`, color: C.onSurfaceVar }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                  </svg>
+                </button>
+                {/* Avatar */}
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold"
+                  style={{ backgroundColor: C.surfaceHigh, border: `1px solid ${C.glassBorder}`, color: C.onSurfaceVar }}
+                >
+                  {userInitials}
+                </div>
+              </div>
             </motion.div>
 
-            {/* Stats Grid */}
+            {/* ═════ Progresso Principal ═════ */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.05 }}
+              className="rounded-xl p-4 relative overflow-hidden"
+              style={glassStyle}
+            >
+              {/* Ambient glow */}
+              <div
+                className="absolute -right-10 -top-10 w-40 h-40 rounded-full blur-3xl pointer-events-none"
+                style={{ backgroundColor: 'rgba(78, 222, 163, 0.10)' }}
+              />
+
+              <div className="relative flex justify-between items-end">
+                <div className="flex flex-col">
+                  <span
+                    className="text-[10px] font-bold uppercase tracking-[0.12em]"
+                    style={{ color: C.onSurfaceVar }}
+                  >
+                    Progresso Principal
+                  </span>
+                  <div className="mt-1" style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.onBackground }}>
+                    <span className="text-[28px] font-bold leading-none">{stats?.obtained}</span>
+                    <span className="text-base font-semibold" style={{ color: C.onSurfaceVar }}> / {stats?.totalMain}</span>
+                  </div>
+                </div>
+                <div
+                  className="text-xl font-bold leading-none"
+                  style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.primary }}
+                >
+                  {stats?.percent.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
+                </div>
+              </div>
+
+              {/* Thin progress bar */}
+              <div className="relative mt-4 w-full h-1 rounded-full overflow-hidden" style={{ backgroundColor: C.glassBorder }}>
+                <div
+                  className="h-full rounded-full transition-all duration-700"
+                  style={{
+                    width: `${Math.min(100, stats?.percent || 0)}%`,
+                    backgroundColor: C.primary,
+                    transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                  }}
+                />
+              </div>
+
+              <p className="relative mt-3 text-sm leading-relaxed" style={{ color: C.onSurfaceVar }}>
+                Faltam <span className="font-semibold" style={{ color: C.onBackground }}>{stats?.missing}</span> figurinhas para completar o álbum principal.
+              </p>
+            </motion.div>
+
+            {/* ═════ Stats Grid 2×2 ═════ */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.1 }}
-              className="grid grid-cols-3 gap-3"
+              className="grid grid-cols-2 gap-2"
             >
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                <Card variant="interactive" className="p-4 text-center" onClick={() => navigate(`/albums/${albumId}/owned`)}>
-                  <p className="text-xl font-display text-[var(--accent-primary)]">{stats?.obtained}</p>
-                  <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-semibold mt-1">Coladas</p>
-                </Card>
-              </motion.div>
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                <Card variant="interactive" className="p-4 text-center" onClick={() => navigate(`/albums/${albumId}/missing`)}>
-                  <p className="text-xl font-display text-[var(--accent-danger)]">{stats?.missing}</p>
-                  <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-semibold mt-1">Faltantes</p>
-                </Card>
-              </motion.div>
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                <Card variant="interactive" className="p-4 text-center" onClick={() => navigate(`/albums/${albumId}/duplicates`)}>
-                  <p className="text-xl font-display text-[var(--accent-warm)]">{stats?.duplicates}</p>
-                  <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-semibold mt-1">Repetidas</p>
-                </Card>
-              </motion.div>
+              {/* Coladas */}
+              <div className="rounded-lg p-2 flex flex-col gap-1 relative overflow-hidden" style={glassStyle}>
+                <span className="text-[10px] font-bold uppercase tracking-[0.1em]" style={{ color: C.onSurfaceVar }}>Coladas</span>
+                <span className="text-xl font-bold leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.primary }}>
+                  {stats?.obtained}
+                </span>
+              </div>
+
+              {/* Faltando */}
+              <div className="rounded-lg p-2 flex flex-col gap-1 relative overflow-hidden" style={glassStyle}>
+                <span className="text-[10px] font-bold uppercase tracking-[0.1em]" style={{ color: C.onSurfaceVar }}>Faltando</span>
+                <span className="text-xl font-bold leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif", color: '#a3a3a3' }}>
+                  {stats?.missing}
+                </span>
+              </div>
+
+              {/* Repetidas — com glow laranja */}
+              <div className="rounded-lg p-2 flex flex-col gap-1 relative overflow-hidden" style={glassStyle}>
+                <div
+                  className="absolute top-0 right-0 w-16 h-16 rounded-bl-full blur-xl pointer-events-none"
+                  style={{ backgroundColor: 'rgba(255, 185, 95, 0.10)' }}
+                />
+                <span className="text-[10px] font-bold uppercase tracking-[0.1em] relative" style={{ color: C.onSurfaceVar }}>Repetidas</span>
+                <span className="text-xl font-bold leading-none relative" style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.secondary }}>
+                  {stats?.duplicates}
+                </span>
+              </div>
+
+              {/* Extras / Álbum — com glow azul */}
+              <div className="rounded-lg p-2 flex flex-col gap-1 relative overflow-hidden" style={glassStyle}>
+                <div
+                  className="absolute top-0 right-0 w-16 h-16 rounded-bl-full blur-xl pointer-events-none"
+                  style={{ backgroundColor: 'rgba(113, 161, 255, 0.10)' }}
+                />
+                <span className="text-[10px] font-bold uppercase tracking-[0.1em] relative" style={{ color: C.onSurfaceVar }}>Extras Coca-Cola</span>
+                <span className="text-xl font-bold leading-none relative" style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.tertiaryContainer }}>
+                  12
+                </span>
+              </div>
             </motion.div>
 
-            {/* Quick Actions */}
-            <div className="grid grid-cols-2 gap-3 animate-slide-up stagger-2">
-              <button
-                onClick={() => navigate(`/albums/${albumId}/checklist`)}
-                className="flex items-center gap-3 rounded-[var(--radius-lg)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 hover:bg-[var(--bg-hover)] hover:border-[var(--border-default)] transition-all active:scale-[0.98] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40"
-              >
-                <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--accent-primary-dim)] flex items-center justify-center text-[var(--accent-primary)] text-lg shrink-0">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">Checklist</p>
-                  <p className="text-xs text-[var(--text-muted)]">Ver todas as figurinhas</p>
-                </div>
-              </button>
+            {/* ═════ Search + Adicionar ═════ */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.15 }}
+              className="space-y-2"
+            >
+              {/* Search */}
+              <div className="relative w-full">
+                <svg
+                  width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 shrink-0"
+                  style={{ color: C.onSurfaceVar }}
+                >
+                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  type="text"
+                  value={searchCode}
+                  onChange={(e) => setSearchCode(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Digite BRA18, ARG7 ou nome..."
+                  className="w-full rounded-lg pl-10 pr-3 py-2.5 text-sm outline-none transition-colors placeholder:text-[#525252]"
+                  style={{
+                    backgroundColor: C.inputBg,
+                    border: `1px solid ${C.glassBorder}`,
+                    color: C.onBackground,
+                    fontFamily: "'Be Vietnam Pro', sans-serif",
+                  }}
+                />
+              </div>
 
-              <button
-                onClick={() => navigate(`/albums/${albumId}/sections`)}
-                className="flex items-center gap-3 rounded-[var(--radius-lg)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 hover:bg-[var(--bg-hover)] hover:border-[var(--border-default)] transition-all active:scale-[0.98] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40"
+              {/* Botão Adicionar */}
+              <motion.button
+                whileTap={{ scale: 0.97 }}
+                onClick={handleAddSticker}
+                disabled={adding || !searchCode.trim()}
+                className="w-full flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]"
+                style={{
+                  backgroundColor: C.primary,
+                  color: C.onPrimary,
+                  fontFamily: "'Space Grotesk', sans-serif",
+                }}
               >
-                <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--accent-info-dim)] flex items-center justify-center text-[var(--accent-info)] text-lg shrink-0">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">Estatísticas</p>
-                  <p className="text-xs text-[var(--text-muted)]">Por seleção e seção</p>
-                </div>
-              </button>
+                {adding ? (
+                  <span className="animate-pulse">Adicionando...</span>
+                ) : (
+                  <>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    Adicionar
+                  </>
+                )}
+              </motion.button>
+            </motion.div>
 
-              <button
-                onClick={() => navigate(`/albums/${albumId}/history`)}
-                className="flex items-center gap-3 rounded-[var(--radius-lg)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 hover:bg-[var(--bg-hover)] hover:border-[var(--border-default)] transition-all active:scale-[0.98] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40"
-              >
-                <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--accent-warm-dim)] flex items-center justify-center text-[var(--accent-warm)] text-lg shrink-0">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">Histórico</p>
-                  <p className="text-xs text-[var(--text-muted)]">Últimas alterações</p>
-                </div>
-              </button>
+            {/* ═════ Cards de Navegação ═════ */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.2 }}
+              className="grid grid-cols-3 gap-2"
+            >
+              {[
+                {
+                  label: 'Faltantes',
+                  path: `/albums/${albumId}/missing`,
+                  icon: (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                    </svg>
+                  ),
+                  iconColor: C.onSurfaceVar,
+                },
+                {
+                  label: 'Repetidas',
+                  path: `/albums/${albumId}/duplicates`,
+                  icon: (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                      <path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                    </svg>
+                  ),
+                  iconColor: C.secondary,
+                },
+                {
+                  label: 'Álbum',
+                  path: `/albums/${albumId}/checklist`,
+                  icon: (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                    </svg>
+                  ),
+                  iconColor: C.primary,
+                },
+              ].map((item) => (
+                <motion.button
+                  key={item.label}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => navigate(item.path)}
+                  className="group rounded-lg p-2 flex flex-col items-center justify-center gap-1.5 transition-colors"
+                  style={glassStyle}
+                >
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center transition-colors"
+                    style={{ backgroundColor: C.iconCircle }}
+                  >
+                    <div className="group-hover:transition-colors" style={{ color: item.iconColor }}>
+                      {item.icon}
+                    </div>
+                  </div>
+                  <span
+                    className="text-[11px] text-center transition-colors"
+                    style={{ color: C.onSurfaceVar, fontFamily: "'Be Vietnam Pro', sans-serif" }}
+                  >
+                    {item.label}
+                  </span>
+                </motion.button>
+              ))}
+            </motion.div>
 
-              <button
-                onClick={() => navigate(`/albums/${albumId}/members`)}
-                className="flex items-center gap-3 rounded-[var(--radius-lg)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 hover:bg-[var(--bg-hover)] hover:border-[var(--border-default)] transition-all active:scale-[0.98] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40"
-              >
-                <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-hover)] flex items-center justify-center text-[var(--text-secondary)] text-lg shrink-0">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">Membros</p>
-                  <p className="text-xs text-[var(--text-muted)]">Gerenciar álbum</p>
-                </div>
-              </button>
-            </div>
-
-            {/* Section Progress */}
+            {/* ═════ Destaques por Seção ═════ */}
             {topSections.length > 0 && (
-              <div className="space-y-3 animate-slide-up stagger-3">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.25 }}
+                className="space-y-2.5"
+              >
                 <div className="flex items-center justify-between">
-                  <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-semibold">Destaques por Seção</p>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: C.onSurfaceVar }}>
+                    Destaques por Seção
+                  </span>
                   <button
                     onClick={() => navigate(`/albums/${albumId}/sections`)}
-                    className="text-xs text-[var(--accent-primary)] font-semibold hover:text-[var(--accent-primary-hover)] transition-colors px-1.5 py-0.5 rounded-[var(--radius-sm)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40"
+                    className="text-[11px] font-semibold transition-opacity hover:opacity-80"
+                    style={{ color: C.primary }}
                   >
                     Ver todas
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  {topSections.map((sec, i) => (
-                    <Card key={sec.section} variant="default" className={`p-3 stagger-${Math.min(i + 1, 6)}`}>
-                      <p className="text-xs font-medium text-[var(--text-secondary)] truncate">{sec.section}</p>
+                  {topSections.map((sec) => (
+                    <div key={sec.section} className="rounded-lg p-3" style={glassStyle}>
+                      <p className="text-[11px] font-medium truncate" style={{ color: C.onSurfaceVar }}>
+                        {sec.section}
+                      </p>
                       <div className="mt-2">
                         <ProgressBar value={sec.obtained} max={sec.total} size="sm" />
                       </div>
-                      <p className="text-xs text-[var(--text-muted)] mt-1.5">{sec.obtained}/{sec.total} · {sec.percent}%</p>
-                    </Card>
+                      <p className="text-[11px] mt-1.5" style={{ color: C.onSurfaceVar }}>
+                        {sec.obtained}/{sec.total} · {sec.percent}%
+                      </p>
+                    </div>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {/* Atividade Recente — botão discreto */}
-            {events.length > 0 && (
-              <div className="flex justify-center animate-slide-up stagger-4">
-                <button
-                  onClick={() => navigate(`/albums/${albumId}/history`)}
-                  className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-colors py-1.5 px-3 rounded-[var(--radius-full)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] focus:outline-none"
-                >
-                  <div className={['w-5 h-5 rounded-[var(--radius-sm)] flex items-center justify-center', eventIconClass(events[0].type)].join(' ')}>
-                    {eventIcon(events[0].type)}
-                  </div>
-                  <span className="truncate max-w-[200px]">{formatEventText(events[0])}</span>
-                  <span className="text-xs text-[var(--text-muted)]">· {timeAgo(events[0].createdAt)}</span>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-              </div>
+              </motion.div>
             )}
           </>
         )}
       </div>
 
-      <Confetti
-        active={showConfetti}
-        onComplete={() => setShowConfetti(false)}
+      <Toast
+        message={toastMessage}
+        visible={toastVisible}
+        onDismiss={() => setToastVisible(false)}
+        variant={toastVariant}
       />
+
+      <Confetti active={showConfetti} onComplete={() => setShowConfetti(false)} />
     </div>
   )
 }

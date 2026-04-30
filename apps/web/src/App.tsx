@@ -15,7 +15,7 @@ import HistoryPage from './routes/history'
 import SectionsPage from './routes/sections'
 import NotFoundPage from './routes/not-found'
 import AlbumLayout from './components/album-layout'
-import { albumApi, dashboardApi } from './lib/api'
+import { albumApi } from './lib/api'
 import { useEffect, useState } from 'react'
 import Card from './components/ui/card'
 import Badge from './components/ui/badge'
@@ -30,12 +30,11 @@ interface Album {
   id: number
   name: string
   role: string
-}
-
-interface AlbumProgress {
-  obtained: number
-  totalMain: number
-  percent: number
+  progress?: {
+    obtained: number
+    totalMain: number
+    percent: number
+  }
 }
 
 function AlbumsListPage() {
@@ -44,7 +43,6 @@ function AlbumsListPage() {
   const [albums, setAlbums] = useState<Album[]>([])
   const [fetching, setFetching] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
-  const [progressMap, setProgressMap] = useState<Record<number, AlbumProgress>>({})
   const [editingName, setEditingName] = useState<Record<number, string>>({})
   const [saving, setSaving] = useState<Set<number>>(new Set())
   const [deleting, setDeleting] = useState<Set<number>>(new Set())
@@ -59,21 +57,6 @@ function AlbumsListPage() {
       .then((data) => {
         const list: Album[] = data.albums || []
         setAlbums(list)
-        // Buscar progresso de cada álbum
-        list.forEach((album) => {
-          dashboardApi.get(album.id)
-            .then((dash) => {
-              setProgressMap((prev) => ({
-                ...prev,
-                [album.id]: {
-                  obtained: dash.stats?.obtained ?? 0,
-                  totalMain: dash.stats?.totalMain ?? 980,
-                  percent: dash.stats?.percent ?? 0,
-                },
-              }))
-            })
-            .catch(() => {})
-        })
       })
       .catch(() => setAlbums([]))
       .finally(() => setFetching(false))
@@ -114,11 +97,6 @@ function AlbumsListPage() {
     try {
       await albumApi.delete(albumId)
       setAlbums((prev) => prev.filter((a) => a.id !== albumId))
-      setProgressMap((prev) => {
-        const next = { ...prev }
-        delete next[albumId]
-        return next
-      })
     } catch (err) {
       console.error('Erro ao excluir:', err)
       alert('Não foi possível excluir o álbum.')
@@ -242,7 +220,7 @@ function AlbumsListPage() {
             </div>
 
             {albums.map((album, i) => {
-              const progress = progressMap[album.id]
+              const progress = album.progress
 
               return (
                 <Card

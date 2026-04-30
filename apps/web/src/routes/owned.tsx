@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { albumApi, stickerApi } from '../lib/api'
+import { stickerApi } from '../lib/api'
 import StickerCard from '../components/ui/sticker-card'
 import StickerDetailModal from '../components/ui/sticker-detail-modal'
 import PageHeader from '../components/ui/page-header'
@@ -48,13 +48,11 @@ export default function OwnedPage() {
     if (!albumId || isNaN(albumId)) return
     setLoading(true)
     try {
-      const albumRes = await albumApi.get(albumId)
-      setAlbumName(albumRes.album?.name || 'Álbum')
-
       const params: any = { status: 'owned' }
       if (search.trim()) params.search = search.trim()
 
       const res = await stickerApi.list(albumId, params)
+      setAlbumName(res.album?.name || 'Álbum')
       setStickers(res.stickers || [])
     } catch (err) {
       console.error('Erro ao carregar coladas:', err)
@@ -70,16 +68,30 @@ export default function OwnedPage() {
 
   const handleIncrement = async (stickerId: number) => {
     if (updating.has(stickerId)) return
+    let previousSticker: Sticker | null = null
+    let previousSelected = selectedSticker
     setUpdating((prev) => new Set(prev).add(stickerId))
+    setStickers((prev) => prev.map((s) => {
+      if (s.id !== stickerId) return s
+      previousSticker = s
+      return { ...s, quantity: s.quantity + 1, isMissing: false }
+    }))
+    if (selectedSticker?.id === stickerId) {
+      setSelectedSticker((prev) => prev ? { ...prev, quantity: prev.quantity + 1, isMissing: false } : null)
+    }
     try {
-      await stickerApi.increment(albumId, stickerId)
+      const res = await stickerApi.increment(albumId, stickerId)
       haptic('light')
-      setStickers((prev) => prev.map((s) => (s.id === stickerId ? { ...s, quantity: s.quantity + 1 } : s)))
+      setStickers((prev) => prev.map((s) => (s.id === stickerId ? { ...s, quantity: res.quantity, isMissing: res.quantity === 0 } : s)))
       if (selectedSticker?.id === stickerId) {
-        setSelectedSticker((prev) => prev ? { ...prev, quantity: prev.quantity + 1 } : null)
+        setSelectedSticker((prev) => prev ? { ...prev, quantity: res.quantity, isMissing: res.quantity === 0 } : null)
       }
     } catch (err) {
       console.error('Erro ao incrementar:', err)
+      if (previousSticker) {
+        setStickers((prev) => prev.map((s) => (s.id === stickerId ? previousSticker! : s)))
+      }
+      setSelectedSticker(previousSelected)
       setToast('Erro ao adicionar figurinha')
       setTimeout(() => setToast(''), 2000)
     } finally {
@@ -89,25 +101,47 @@ export default function OwnedPage() {
 
   const handleDecrement = async (stickerId: number) => {
     if (updating.has(stickerId)) return
+    let previousSticker: Sticker | null = null
+    let previousSelected = selectedSticker
     setUpdating((prev) => new Set(prev).add(stickerId))
+    setStickers((prev) =>
+      prev
+        .map((s) => {
+          if (s.id !== stickerId) return s
+          previousSticker = s
+          const quantity = Math.max(0, s.quantity - 1)
+          return { ...s, quantity, isMissing: quantity === 0 }
+        })
+        .filter((s) => s.quantity > 0)
+    )
+    if (selectedSticker?.id === stickerId) {
+      setSelectedSticker((prev) => {
+        if (!prev) return null
+        const quantity = Math.max(0, prev.quantity - 1)
+        return quantity > 0 ? { ...prev, quantity, isMissing: false } : null
+      })
+    }
     try {
-      await stickerApi.decrement(albumId, stickerId)
+      const res = await stickerApi.decrement(albumId, stickerId)
       haptic('light')
       setStickers((prev) => {
-        const updated = prev.map((s) =>
-          s.id === stickerId ? { ...s, quantity: Math.max(0, s.quantity - 1) } : s
-        )
-        const target = updated.find((s) => s.id === stickerId)
-        if (target && target.quantity === 0) {
-          setTimeout(() => fetchStickers(), 300)
+        if (res.quantity === 0) {
+          return prev.filter((s) => s.id !== stickerId)
         }
-        return updated
+        return prev.map((s) => (s.id === stickerId ? { ...s, quantity: res.quantity, isMissing: false } : s))
       })
       if (selectedSticker?.id === stickerId) {
-        setSelectedSticker((prev) => prev ? { ...prev, quantity: Math.max(0, prev.quantity - 1) } : null)
+        setSelectedSticker((prev) => prev ? (res.quantity > 0 ? { ...prev, quantity: res.quantity, isMissing: false } : null) : null)
       }
     } catch (err) {
       console.error('Erro ao decrementar:', err)
+      if (previousSticker) {
+        setStickers((prev) => {
+          const without = prev.filter((s) => s.id !== stickerId)
+          return [...without, previousSticker!].sort((a, b) => a.sortOrder - b.sortOrder)
+        })
+      }
+      setSelectedSticker(previousSelected)
       setToast('Erro ao remover figurinha')
       setTimeout(() => setToast(''), 2000)
     } finally {

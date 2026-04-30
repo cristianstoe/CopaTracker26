@@ -12,8 +12,12 @@
     "build:server": "npm run build -w apps/server",
     "build:all": "npm run build:server && npm run build:web",
     "start:server": "node apps/server/dist/index.js",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:migrate:sqlite": "tsx scripts/migrate-sqlite-to-postgres.ts",
     "deploy": "bash scripts/deploy.sh",
-    "backup": "cd apps/server && npx tsx ../../scripts/backup.ts"
+    "backup": "npx tsx scripts/backup.ts"
   },
   "devDependencies": {
     "@vitest/ui": "^4.1.5",

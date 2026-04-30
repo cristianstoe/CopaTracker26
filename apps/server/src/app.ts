@@ -3,6 +3,7 @@ import cors from '@fastify/cors'
 import cookie from '@fastify/cookie'
 import { authPlugin } from './plugins/auth.js'
 import registerRoutes from './routes/index.js'
+import { registerRequestMetrics } from './lib/request-metrics.js'
 
 export function buildApp() {
   const app = Fastify({
@@ -10,6 +11,8 @@ export function buildApp() {
       level: process.env.NODE_ENV === 'production' ? 'warn' : 'info',
     },
   })
+
+  registerRequestMetrics(app)
 
   // Plugins
   app.register(cors, {

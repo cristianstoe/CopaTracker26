@@ -13,7 +13,7 @@ import { MembersSkeleton } from '../../components/skeletons'
 interface Member {
   id: number
   role: string
-  userId: number
+  userId: string
   userName: string
   userEmail: string
   joinedAt: string
@@ -41,7 +41,7 @@ export default function AlbumMembersPage() {
   const [error, setError] = useState('')
   const [inviteCode, setInviteCode] = useState('')
   const [showInvite, setShowInvite] = useState(false)
-  const [removingMemberId, setRemovingMemberId] = useState<number | null>(null)
+  const [removingMemberId, setRemovingMemberId] = useState<string | null>(null)
   const [toast, setToast] = useState('')
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export default function AlbumMembersPage() {
     fetchData()
   }, [albumId])
 
-  const handleRemove = async (userId: number) => {
+  const handleRemove = async (userId: string) => {
     try {
       await albumApi.removeMember(albumId, userId)
       setMembers((prev) => prev.filter((m) => m.userId !== userId))

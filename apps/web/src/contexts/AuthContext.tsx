@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { authApi } from '../lib/api'
 
 interface User {
-  id: number
+  id: string
   name: string
   email: string
 }

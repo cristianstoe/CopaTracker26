@@ -34,8 +34,8 @@
     --accent-info-dim: rgba(59, 130, 246, 0.12);
 
     /* ── Typography ── */
-    --font-display: 'Bebas Neue', sans-serif;
-    --font-body: 'Sora', sans-serif;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Be Vietnam Pro', sans-serif;
 
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
@@ -122,6 +122,14 @@
     font-family: var(--font-body);
   }
 
+  /* Glass card — Stitch style */
+  .glass-card {
+    background: rgba(16, 16, 16, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid #252525;
+  }
+
   .animate-fade-in {
     animation: fadeIn 0.4s var(--ease-out) both;
   }
@@ -155,6 +163,8 @@
 
   .sticker-grid > * {
     min-width: 0;
+    content-visibility: auto;
+    contain-intrinsic-size: 96px 118px;
   }
 
   @media (min-width: 410px) {

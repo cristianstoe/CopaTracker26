@@ -37,20 +37,21 @@ export default function StickerCard({ sticker, index = 0, onTap, onQuickAdd, onQ
       ? 'text-[var(--accent-warm)]'
       : 'text-[var(--accent-primary)]'
 
-  const enterDelay = Math.min(index * 20, 600)
+  const shouldAnimateEntry = index < 48
+  const enterDelay = Math.min(index * 16, 320)
 
   return (
     <div
       className={[
         'relative flex flex-col items-center justify-center rounded-[14px] border p-1.5 min-w-0 w-full',
         'hover:scale-[1.03] hover:-translate-y-0.5 active:scale-[0.94] transition-[transform] duration-150 ease-out',
-        'animate-card-enter',
+        shouldAnimateEntry ? 'animate-card-enter' : '',
         isUpdating ? 'opacity-50' : 'opacity-100',
         statusClasses,
         onTap ? 'cursor-pointer' : '',
       ].join(' ')}
       onClick={onTap}
-      style={{ aspectRatio: '0.82 / 1', animationDelay: `${enterDelay}ms` }}
+      style={{ aspectRatio: '0.82 / 1', animationDelay: shouldAnimateEntry ? `${enterDelay}ms` : undefined }}
     >
       {/* Foil shimmer overlay */}
       {isFoil && (

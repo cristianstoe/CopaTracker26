@@ -1,7 +1,8 @@
 import { FastifyInstance } from 'fastify'
+import { randomUUID } from 'crypto'
 import { z } from 'zod'
 import { db } from '../db/index.js'
-import { users } from '../db/schema.js'
+import { accounts, users } from '../db/schema.js'
 import { eq } from 'drizzle-orm'
 import { hashPassword, verifyPassword } from '../lib/auth.js'
 import { createSession, invalidateSession, setSessionCookie, clearSessionCookie } from '../lib/session.js'
@@ -34,11 +35,20 @@ export async function authRoutes(fastify: FastifyInstance) {
     }
 
     const passwordHash = await hashPassword(password)
+    const userId = randomUUID()
 
     const [user] = await db
       .insert(users)
-      .values({ name, email, passwordHash })
+      .values({ id: userId, name, email, passwordHash })
       .returning({ id: users.id, name: users.name, email: users.email })
+
+    await db.insert(accounts).values({
+      id: randomUUID(),
+      accountId: email,
+      providerId: 'credential',
+      userId,
+      password: passwordHash,
+    })
 
     const { id: sessionId } = await createSession(user.id)
     setSessionCookie(reply, sessionId)
@@ -56,6 +66,10 @@ export async function authRoutes(fastify: FastifyInstance) {
 
     const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1)
     if (!user) {
+      return reply.status(401).send({ error: 'Invalid credentials' })
+    }
+
+    if (!user.passwordHash) {
       return reply.status(401).send({ error: 'Invalid credentials' })
     }
 

@@ -6,8 +6,7 @@ import { env } from '../lib/env.js'
 import { requireAuth } from '../plugins/auth.js'
 
 function getBackupDir(): string {
-  const dbDir = path.dirname(env.DATABASE_URL)
-  return path.join(dbDir, 'backups')
+  return env.BACKUP_DIR
 }
 
 export async function adminRoutes(app: FastifyInstance) {
@@ -18,11 +17,11 @@ export async function adminRoutes(app: FastifyInstance) {
     const backupDir = getBackupDir()
     const now = new Date()
     const timestamp = now.toISOString().replace(/[:T]/g, '-').split('.')[0]
-    const filename = `album-${timestamp}.sqlite`
+    const filename = `copatracker26-${timestamp}.dump`
     const destination = path.join(backupDir, filename)
 
     try {
-      backupDatabase(destination)
+      await backupDatabase(destination)
       return { success: true, file: filename, path: destination }
     } catch (err: any) {
       return reply.status(500).send({ error: 'backup_failed', message: err.message })
@@ -39,7 +38,7 @@ export async function adminRoutes(app: FastifyInstance) {
     }
 
     const files = fs.readdirSync(backupDir)
-      .filter(f => f.endsWith('.sqlite'))
+      .filter(f => f.endsWith('.dump') || f.endsWith('.sql'))
       .map(f => {
         const stat = fs.statSync(path.join(backupDir, f))
         return {

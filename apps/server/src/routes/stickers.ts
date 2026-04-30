@@ -1,11 +1,11 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { db } from '../db/index.js'
-import { stickers, albumStickers, collections } from '../db/schema.js'
+import { stickers, albumStickers, albums, albumMembers } from '../db/schema.js'
 import { eq, and, like, or, sql, gte, inArray } from 'drizzle-orm'
 import { requireAuth } from '../plugins/auth.js'
 import { getAlbumMembership } from '../lib/albums.js'
-import { initializeAlbumStickers, recordAlbumEvent, updateStickerQuantity } from '../lib/stickers.js'
+import { recordAlbumEvent, updateStickerQuantity, updateStickerQuantityForMember } from '../lib/stickers.js'
 
 const querySchema = z.object({
   search: z.string().optional(),
@@ -16,6 +16,127 @@ const querySchema = z.object({
 })
 
 export async function stickerRoutes(app: FastifyInstance) {
+  app.get('/:id/stickers/catalog', async (request, reply) => {
+    if (!requireAuth(request, reply)) return
+    const user = request.user!
+    const albumId = Number((request.params as any).id)
+    if (!albumId || isNaN(albumId)) {
+      return reply.status(400).send({ error: 'album_id_invalido' })
+    }
+
+    const results = await db
+      .select({
+        albumId: albums.id,
+        albumName: albums.name,
+        albumRole: albumMembers.role,
+        collectionId: albums.collectionId,
+        id: stickers.id,
+        code: stickers.code,
+        title: stickers.title,
+        section: stickers.section,
+        groupName: stickers.groupName,
+        type: stickers.type,
+        team: stickers.team,
+        sortOrder: stickers.sortOrder,
+        isPromo: stickers.isPromo,
+        isFoil: stickers.isFoil,
+        isBaseAlbum: stickers.isBaseAlbum,
+        collectionScope: stickers.collectionScope,
+      })
+      .from(albumMembers)
+      .innerJoin(albums, eq(albums.id, albumMembers.albumId))
+      .innerJoin(albumStickers, eq(albumStickers.albumId, albums.id))
+      .innerJoin(stickers, eq(stickers.id, albumStickers.stickerId))
+      .where(and(eq(albumMembers.albumId, albumId), eq(albumMembers.userId, user.id)))
+      .orderBy(stickers.sortOrder)
+
+    if (results.length === 0) {
+      const membership = await getAlbumMembership(albumId, user.id)
+      if (!membership) {
+        return reply.status(403).send({ error: 'acesso_negado' })
+      }
+    }
+
+    reply.header('Cache-Control', 'private, max-age=86400, stale-while-revalidate=604800')
+    return {
+      album: {
+        id: albumId,
+        name: results[0]?.albumName || 'Álbum',
+        role: results[0]?.albumRole,
+        collectionId: results[0]?.collectionId,
+      },
+      stickers: results.map(r => ({
+        id: r.id,
+        code: r.code,
+        title: r.title,
+        section: r.section,
+        groupName: r.groupName,
+        type: r.type,
+        team: r.team,
+        sortOrder: r.sortOrder,
+        isPromo: r.isPromo,
+        isFoil: r.isFoil,
+        isBaseAlbum: r.isBaseAlbum,
+        collectionScope: r.collectionScope,
+      })),
+    }
+  })
+
+  app.get('/:id/stickers/quantities', async (request, reply) => {
+    if (!requireAuth(request, reply)) return
+    const user = request.user!
+    const albumId = Number((request.params as any).id)
+    if (!albumId || isNaN(albumId)) {
+      return reply.status(400).send({ error: 'album_id_invalido' })
+    }
+
+    const results = await db
+      .select({
+        albumId: albums.id,
+        albumName: albums.name,
+        albumRole: albumMembers.role,
+        stickerId: albumStickers.stickerId,
+        quantity: albumStickers.quantity,
+      })
+      .from(albumMembers)
+      .innerJoin(albums, eq(albums.id, albumMembers.albumId))
+      .innerJoin(albumStickers, eq(albumStickers.albumId, albums.id))
+      .where(and(eq(albumMembers.albumId, albumId), eq(albumMembers.userId, user.id)))
+
+    if (results.length === 0) {
+      const membership = await getAlbumMembership(albumId, user.id)
+      if (!membership) {
+        return reply.status(403).send({ error: 'acesso_negado' })
+      }
+    }
+
+    const totalMain = results.length
+    const obtained = results.filter(r => r.quantity > 0).length
+    const missing = totalMain - obtained
+    const duplicates = results.reduce((sum, r) => sum + Math.max(0, r.quantity - 1), 0)
+    const percent = totalMain > 0 ? Math.round((obtained / totalMain) * 100) : 0
+
+    reply.header('Cache-Control', 'private, max-age=30, stale-while-revalidate=120')
+    return {
+      album: {
+        id: albumId,
+        name: results[0]?.albumName || 'Álbum',
+        role: results[0]?.albumRole,
+      },
+      quantities: results.map(r => ({
+        stickerId: r.stickerId,
+        quantity: r.quantity,
+      })),
+      stats: {
+        totalMain,
+        obtained,
+        missing,
+        duplicates,
+        percent,
+      },
+    }
+  })
+
   // Listar stickers do álbum com quantity atual
   app.get('/:id/stickers', async (request, reply) => {
     if (!requireAuth(request, reply)) return
@@ -25,21 +146,13 @@ export async function stickerRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: 'album_id_invalido' })
     }
 
-    const membership = await getAlbumMembership(albumId, user.id)
-    if (!membership) {
-      return reply.status(403).send({ error: 'acesso_negado' })
-    }
-
-    // Garantir que album_stickers existam (se álbum antigo sem inicialização)
-    const existingCount = db.select({ count: sql<number>`count(*)` }).from(albumStickers).where(eq(albumStickers.albumId, albumId)).get()
-    if (!existingCount || existingCount.count === 0) {
-      await initializeAlbumStickers(albumId)
-    }
-
     const query = querySchema.parse(request.query)
 
     // Construir filtros
-    const conditions: any[] = [eq(albumStickers.albumId, albumId)]
+    const conditions: any[] = [
+      eq(albumStickers.albumId, albumId),
+      eq(albumMembers.userId, user.id),
+    ]
 
     if (query.status === 'missing') {
       conditions.push(eq(albumStickers.quantity, 0))
@@ -76,34 +189,70 @@ export async function stickerRoutes(app: FastifyInstance) {
       ? and(...conditions, searchCondition)
       : and(...conditions)
 
-    const results = db
+    const results = await db
       .select({
-        sticker: stickers,
-        albumSticker: albumStickers,
+        albumName: albums.name,
+        albumRole: albumMembers.role,
+        id: stickers.id,
+        code: stickers.code,
+        title: stickers.title,
+        section: stickers.section,
+        groupName: stickers.groupName,
+        type: stickers.type,
+        team: stickers.team,
+        sortOrder: stickers.sortOrder,
+        isPromo: stickers.isPromo,
+        isFoil: stickers.isFoil,
+        isBaseAlbum: stickers.isBaseAlbum,
+        collectionScope: stickers.collectionScope,
+        quantity: albumStickers.quantity,
+        isMissing: albumStickers.isMissing,
       })
       .from(albumStickers)
       .innerJoin(stickers, eq(stickers.id, albumStickers.stickerId))
+      .innerJoin(albumMembers, eq(albumMembers.albumId, albumStickers.albumId))
+      .innerJoin(albums, eq(albums.id, albumStickers.albumId))
       .where(whereClause)
       .orderBy(stickers.sortOrder)
-      .all()
+
+    let emptyAlbum: { name: string; role: string } | null = null
+    if (results.length === 0) {
+      const [membership] = await db
+        .select({
+          name: albums.name,
+          role: albumMembers.role,
+        })
+        .from(albumMembers)
+        .innerJoin(albums, eq(albums.id, albumMembers.albumId))
+        .where(and(eq(albumMembers.albumId, albumId), eq(albumMembers.userId, user.id)))
+        .limit(1)
+      if (!membership) {
+        return reply.status(403).send({ error: 'acesso_negado' })
+      }
+      emptyAlbum = membership
+    }
 
     return {
+      album: {
+        id: albumId,
+        name: results[0]?.albumName || emptyAlbum?.name || 'Álbum',
+        role: results[0]?.albumRole || emptyAlbum?.role,
+      },
       stickers: results.map(r => ({
-        id: r.sticker.id,
-        code: r.sticker.code,
-        title: r.sticker.title,
-        section: r.sticker.section,
-        groupName: r.sticker.groupName,
-        type: r.sticker.type,
-        team: r.sticker.team,
-        sortOrder: r.sticker.sortOrder,
-        isPromo: r.sticker.isPromo,
-        isFoil: r.sticker.isFoil,
-        isBaseAlbum: r.sticker.isBaseAlbum,
-        collectionScope: r.sticker.collectionScope,
-        quantity: r.albumSticker.quantity,
-        isMissing: r.albumSticker.isMissing,
-        updatedAt: r.albumSticker.updatedAt,
+        id: r.id,
+        code: r.code,
+        title: r.title,
+        section: r.section,
+        groupName: r.groupName,
+        type: r.type,
+        team: r.team,
+        sortOrder: r.sortOrder,
+        isPromo: r.isPromo,
+        isFoil: r.isFoil,
+        isBaseAlbum: r.isBaseAlbum,
+        collectionScope: r.collectionScope,
+        quantity: r.quantity,
+        isMissing: r.isMissing,
       })),
     }
   })
@@ -119,25 +268,14 @@ export async function stickerRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: 'parametros_invalidos' })
     }
 
-    const membership = await getAlbumMembership(albumId, user.id)
-    if (!membership) {
-      return reply.status(403).send({ error: 'acesso_negado' })
-    }
-
-    const result = updateStickerQuantity(albumId, stickerId, 1)
+    const result = await updateStickerQuantityForMember(albumId, user.id, stickerId, 1, 'sticker_added')
     if (!result) {
+      const membership = await getAlbumMembership(albumId, user.id)
+      if (!membership) {
+        return reply.status(403).send({ error: 'acesso_negado' })
+      }
       return reply.status(404).send({ error: 'sticker_nao_encontrado' })
     }
-
-    const sticker = db.select({ code: stickers.code }).from(stickers).where(eq(stickers.id, stickerId)).get()
-
-    recordAlbumEvent(albumId, user.id, 'sticker_added', {
-      stickerId,
-      code: sticker?.code,
-      quantityBefore: result.before,
-      quantityAfter: result.after,
-      delta: 1,
-    })
 
     return { success: true, quantity: result.after, before: result.before }
   })
@@ -153,25 +291,13 @@ export async function stickerRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: 'parametros_invalidos' })
     }
 
-    const membership = await getAlbumMembership(albumId, user.id)
-    if (!membership) {
-      return reply.status(403).send({ error: 'acesso_negado' })
-    }
-
-    const result = updateStickerQuantity(albumId, stickerId, -1)
+    const result = await updateStickerQuantityForMember(albumId, user.id, stickerId, -1, 'sticker_removed')
     if (!result) {
+      const membership = await getAlbumMembership(albumId, user.id)
+      if (!membership) {
+        return reply.status(403).send({ error: 'acesso_negado' })
+      }
       return reply.status(404).send({ error: 'sticker_nao_encontrado' })
-    }
-
-    if (result.before !== result.after) {
-      const sticker = db.select({ code: stickers.code }).from(stickers).where(eq(stickers.id, stickerId)).get()
-      recordAlbumEvent(albumId, user.id, 'sticker_removed', {
-        stickerId,
-        code: sticker?.code,
-        quantityBefore: result.before,
-        quantityAfter: result.after,
-        delta: -1,
-      })
     }
 
     return { success: true, quantity: result.after, before: result.before }
@@ -201,11 +327,10 @@ export async function stickerRoutes(app: FastifyInstance) {
 
     // Buscar stickers pelos códigos
     const foundStickers = codes.length > 0
-      ? db
+      ? await db
           .select()
           .from(stickers)
           .where(inArray(stickers.code, codes))
-          .all()
       : []
 
     const foundCodes = new Map(foundStickers.map(s => [s.code, s.id]))
@@ -217,11 +342,10 @@ export async function stickerRoutes(app: FastifyInstance) {
     }
 
     // Garantir que album_stickers existam para todos
-    const existing = db
+    const existing = await db
       .select()
       .from(albumStickers)
       .where(eq(albumStickers.albumId, albumId))
-      .all()
 
     const existingStickerIds = new Set(existing.map(e => e.stickerId))
     const missingStickerIds = validStickerIds.filter(id => !existingStickerIds.has(id))
@@ -229,23 +353,23 @@ export async function stickerRoutes(app: FastifyInstance) {
     if (missingStickerIds.length > 0) {
       // Inicializar os que faltam
       const stickerData = foundStickers.filter(s => missingStickerIds.includes(s.id))
-      db.insert(albumStickers).values(
+      await db.insert(albumStickers).values(
         stickerData.map(s => ({
           albumId,
           stickerId: s.id,
           quantity: 0,
           isMissing: true,
         }))
-      ).run()
+      )
     }
 
     // Incrementar todos
     const updated: Array<{ code: string; quantity: number }> = []
     for (const sticker of foundStickers) {
-      const result = updateStickerQuantity(albumId, sticker.id, 1)
+      const result = await updateStickerQuantity(albumId, sticker.id, 1)
       if (result) {
         updated.push({ code: sticker.code, quantity: result.after })
-        recordAlbumEvent(albumId, user.id, 'sticker_added', {
+        await recordAlbumEvent(albumId, user.id, 'sticker_added', {
           stickerId: sticker.id,
           code: sticker.code,
           quantityBefore: result.before,

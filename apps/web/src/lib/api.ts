@@ -57,7 +57,7 @@ export const albumApi = {
 
   members: (id: number) => api(`/albums/${id}/members`),
 
-  removeMember: (albumId: number, userId: number) =>
+  removeMember: (albumId: number, userId: string) =>
     api(`/albums/${albumId}/members/${userId}`, { method: 'DELETE' }),
 }
 
@@ -83,7 +83,12 @@ export const stickerApi = {
 }
 
 export const dashboardApi = {
-  get: (albumId: number) => api(`/albums/${albumId}/dashboard`),
+  get: (albumId: number, params?: { includeEvents?: boolean }) => {
+    const query = new URLSearchParams()
+    if (params?.includeEvents) query.set('includeEvents', 'true')
+    const suffix = query.toString() ? `?${query.toString()}` : ''
+    return api(`/albums/${albumId}/dashboard${suffix}`)
+  },
 }
 
 export const sectionApi = {

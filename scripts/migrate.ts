@@ -1,7 +1,8 @@
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
-import { db } from '../apps/server/src/db/index.js'
+import { migrate } from 'drizzle-orm/postgres-js/migrator'
+import { closeDb, db } from '../apps/server/src/db/index.js'
 
 const migrationsFolder = './apps/server/migrations'
 
-migrate(db, { migrationsFolder })
+await migrate(db, { migrationsFolder })
+await closeDb()
 console.log('Migrations applied successfully')

@@ -1,10 +1,8 @@
 import * as fs from 'fs'
-import Database from 'better-sqlite3'
-import { drizzle } from 'drizzle-orm/better-sqlite3'
-import { eq, count } from 'drizzle-orm'
+import { count, eq } from 'drizzle-orm'
+import { closeDb, db } from '../apps/server/src/db/index.js'
 import * as schema from '../apps/server/src/db/schema.js'
 
-const DB_PATH = process.env.DATABASE_URL || 'apps/server/data/album.sqlite'
 const SEED_PATH = process.argv.find(a => a.startsWith('--seed='))?.split('=')[1] || 'seeds/copa2026-real.json'
 const FORCE = process.argv.includes('--force')
 
@@ -59,31 +57,23 @@ async function main() {
     process.exit(1)
   }
 
-  console.log(`Conectando ao banco: ${DB_PATH}`)
-  const client = new Database(DB_PATH)
-  client.pragma('journal_mode = WAL')
-  client.pragma('foreign_keys = ON')
-  const db = drizzle(client, { schema })
-
-  // Verificar se ja existe uma colecao
-  const existingCollections = db.select().from(schema.collections).all()
+  const existingCollections = await db.select().from(schema.collections)
   if (existingCollections.length > 0) {
     if (FORCE) {
       console.log(`Colecao existente encontrada: "${existingCollections[0].name}" (id=${existingCollections[0].id})`)
       console.log('Modo --force: removendo stickers e colecao existentes...')
-      db.delete(schema.stickers).where(eq(schema.stickers.collectionId, existingCollections[0].id)).run()
-      db.delete(schema.collections).where(eq(schema.collections.id, existingCollections[0].id)).run()
+      await db.delete(schema.stickers).where(eq(schema.stickers.collectionId, existingCollections[0].id))
+      await db.delete(schema.collections).where(eq(schema.collections.id, existingCollections[0].id))
       console.log('Dados antigos removidos.')
     } else {
       console.log(`Colecao existente encontrada: "${existingCollections[0].name}" (id=${existingCollections[0].id})`)
       console.log('Para re-seed, execute com --force ou use um banco limpo.')
-      client.close()
-      process.exit(1)
+      return
     }
   }
 
   console.log('Inserindo colecao...')
-  db.insert(schema.collections).values({
+  const [collection] = await db.insert(schema.collections).values({
     name: seed.collection.name,
     slug: 'copa-2026',
     year: seed.collection.year,
@@ -92,16 +82,15 @@ async function main() {
     totalStickers: 980,
     version: seed.meta.version,
     importedAt: new Date(seed.meta.importedAt),
-  }).run()
+  }).returning()
 
-  const [collection] = db.select().from(schema.collections).all()
   console.log(`Colecao criada: id=${collection.id}`)
 
   console.log(`Inserindo ${seed.stickers.length} figurinhas...`)
   const batchSize = 100
   for (let i = 0; i < seed.stickers.length; i += batchSize) {
     const batch = seed.stickers.slice(i, i + batchSize)
-    db.insert(schema.stickers).values(
+    await db.insert(schema.stickers).values(
       batch.map(s => ({
         collectionId: collection.id,
         code: s.code,
@@ -118,26 +107,26 @@ async function main() {
         isBaseAlbum: s.isBaseAlbum,
         isEnabled: s.isEnabled,
       }))
-    ).run()
+    )
     process.stdout.write(`\r  ${Math.min(i + batchSize, seed.stickers.length)}/${seed.stickers.length}`)
   }
   console.log('\nDone.')
 
-  // Verificacao
-  const mainResult = db.select({ count: count() }).from(schema.stickers).where(eq(schema.stickers.collectionScope, 'MAIN_ALBUM')).all()
-  const optionalResult = db.select({ count: count() }).from(schema.stickers).where(eq(schema.stickers.collectionScope, 'OPTIONAL_EXTRA')).all()
-  const totalResult = db.select({ count: count() }).from(schema.stickers).all()
+  const [mainResult] = await db.select({ count: count() }).from(schema.stickers).where(eq(schema.stickers.collectionScope, 'MAIN_ALBUM'))
+  const [optionalResult] = await db.select({ count: count() }).from(schema.stickers).where(eq(schema.stickers.collectionScope, 'OPTIONAL_EXTRA'))
+  const [totalResult] = await db.select({ count: count() }).from(schema.stickers)
 
   console.log(`\nVerificacao:`)
-  console.log(`  MAIN_ALBUM: ${mainResult[0]?.count ?? 0}`)
-  console.log(`  OPTIONAL_EXTRA: ${optionalResult[0]?.count ?? 0}`)
-  console.log(`  Total: ${totalResult[0]?.count ?? 0}`)
-
-  client.close()
-  console.log('\nSeed aplicada com sucesso.')
+  console.log(`  MAIN_ALBUM: ${mainResult?.count ?? 0}`)
+  console.log(`  OPTIONAL_EXTRA: ${optionalResult?.count ?? 0}`)
+  console.log(`  Total: ${totalResult?.count ?? 0}`)
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+main()
+  .catch(err => {
+    console.error(err)
+    process.exitCode = 1
+  })
+  .finally(async () => {
+    await closeDb()
+  })

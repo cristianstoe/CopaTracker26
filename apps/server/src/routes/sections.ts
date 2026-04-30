@@ -1,9 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import { db } from '../db/index.js'
-import { albums, albumStickers, stickers } from '../db/schema.js'
+import { albums, albumStickers, stickers, albumMembers } from '../db/schema.js'
 import { eq, and } from 'drizzle-orm'
 import { requireAuth } from '../plugins/auth.js'
-import { requireAlbumMember } from '../lib/albums.js'
 
 export async function sectionRoutes(app: FastifyInstance) {
   app.get('/:id/sections', async (request, reply) => {
@@ -13,14 +12,19 @@ export async function sectionRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: 'album_id_invalido' })
     }
 
-    const membership = await requireAlbumMember(request, reply, albumId)
-    if (!membership) return
-
-    const album = await db.select().from(albums).where(eq(albums.id, albumId)).get()
-    if (!album) return reply.status(404).send({ error: 'album_nao_encontrado' })
+    const [album] = await db
+      .select({
+        id: albums.id,
+        name: albums.name,
+      })
+      .from(albumMembers)
+      .innerJoin(albums, eq(albums.id, albumMembers.albumId))
+      .where(and(eq(albumMembers.albumId, albumId), eq(albumMembers.userId, request.user!.id)))
+      .limit(1)
+    if (!album) return reply.status(403).send({ error: 'acesso_negado' })
 
     // Buscar todas as figurinhas do álbum com dados necessários
-    const rows = db
+    const rows = await db
       .select({
         section: stickers.section,
         type: stickers.type,
@@ -36,7 +40,6 @@ export async function sectionRoutes(app: FastifyInstance) {
         eq(stickers.collectionScope, 'MAIN_ALBUM')
       ))
       .orderBy(stickers.section, stickers.sortOrder)
-      .all()
 
     // Agrupar por seção
     const sectionMap = new Map<string, {

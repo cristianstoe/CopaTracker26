@@ -22,6 +22,7 @@
     "fastify": "^4.28.0",
     "fastify-plugin": "^4.5.1",
     "mnemonist": "^0.39.6",
+    "postgres": "^3.4.7",
     "zod": "^4.3.6"
   },
   "devDependencies": {

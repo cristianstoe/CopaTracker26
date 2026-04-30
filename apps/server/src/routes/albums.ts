@@ -1,8 +1,8 @@
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { db } from '../db/index.js'
-import { albums, albumMembers, collections, users } from '../db/schema.js'
-import { eq, and, inArray } from 'drizzle-orm'
+import { albums, albumMembers, collections, users, albumStickers } from '../db/schema.js'
+import { eq, and, sql } from 'drizzle-orm'
 import { requireAuth } from '../plugins/auth.js'
 import { generateInviteCode, requireAlbumMember, requireAlbumAdmin } from '../lib/albums.js'
 import { initializeAlbumStickers, recordAlbumEvent } from '../lib/stickers.js'
@@ -59,7 +59,7 @@ export async function albumRoutes(fastify: FastifyInstance) {
     // Initialize album_stickers with quantity=0 for all MAIN_ALBUM stickers
     await initializeAlbumStickers(album.id)
 
-    recordAlbumEvent(album.id, userId, 'album_created', { name })
+    await recordAlbumEvent(album.id, userId, 'album_created', { name })
 
     return reply.status(201).send({ album })
   })
@@ -68,24 +68,54 @@ export async function albumRoutes(fastify: FastifyInstance) {
   fastify.get('/', async (request, reply) => {
     if (!requireAuth(request, reply)) return
 
-    const memberships = await db
-      .select({ albumId: albumMembers.albumId, role: albumMembers.role })
+    const rows = await db
+      .select({
+        id: albums.id,
+        collectionId: albums.collectionId,
+        name: albums.name,
+        inviteCode: albums.inviteCode,
+        isPublic: albums.isPublic,
+        createdAt: albums.createdAt,
+        updatedAt: albums.updatedAt,
+        role: albumMembers.role,
+        obtained: sql<number>`count(case when ${albumStickers.quantity} >= 1 then 1 end)::int`,
+        totalMain: sql<number>`count(${albumStickers.id})::int`,
+        duplicates: sql<number>`coalesce(sum(case when ${albumStickers.quantity} >= 2 then ${albumStickers.quantity} - 1 else 0 end), 0)::int`,
+      })
       .from(albumMembers)
+      .innerJoin(albums, eq(albums.id, albumMembers.albumId))
+      .leftJoin(albumStickers, eq(albumStickers.albumId, albums.id))
       .where(eq(albumMembers.userId, request.user!.id))
+      .groupBy(
+        albums.id,
+        albums.collectionId,
+        albums.name,
+        albums.inviteCode,
+        albums.isPublic,
+        albums.createdAt,
+        albums.updatedAt,
+        albumMembers.role
+      )
 
-    if (memberships.length === 0) {
+    if (rows.length === 0) {
       return reply.send({ albums: [] })
     }
 
-    const albumIds = memberships.map((m) => m.albumId)
-    const albumList = await db
-      .select()
-      .from(albums)
-      .where(inArray(albums.id, albumIds))
-
-    const result = albumList.map((a) => ({
-      ...a,
-      role: memberships.find((m) => m.albumId === a.id)?.role,
+    const result = rows.map((row) => ({
+      id: row.id,
+      collectionId: row.collectionId,
+      name: row.name,
+      inviteCode: row.inviteCode,
+      isPublic: row.isPublic,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      role: row.role,
+      progress: {
+        obtained: row.obtained,
+        totalMain: row.totalMain || 980,
+        duplicates: row.duplicates,
+        percent: row.totalMain > 0 ? Math.round((row.obtained / row.totalMain) * 100) : 0,
+      },
     }))
 
     return reply.send({ albums: result })
@@ -97,13 +127,18 @@ export async function albumRoutes(fastify: FastifyInstance) {
     const albumId = Number((request.params as { id: string }).id)
     if (isNaN(albumId)) return reply.status(400).send({ error: 'Invalid album ID' })
 
-    const member = await requireAlbumMember(request, reply, albumId)
-    if (!member) return
+    const [row] = await db
+      .select({
+        album: albums,
+        role: albumMembers.role,
+      })
+      .from(albumMembers)
+      .innerJoin(albums, eq(albums.id, albumMembers.albumId))
+      .where(and(eq(albumMembers.albumId, albumId), eq(albumMembers.userId, request.user!.id)))
+      .limit(1)
+    if (!row) return reply.status(403).send({ error: 'Not a member of this album' })
 
-    const [album] = await db.select().from(albums).where(eq(albums.id, albumId)).limit(1)
-    if (!album) return reply.status(404).send({ error: 'Album not found' })
-
-    return reply.send({ album, role: member.role })
+    return reply.send({ album: row.album, role: row.role })
   })
 
   // ── Rename album ──
@@ -199,7 +234,7 @@ export async function albumRoutes(fastify: FastifyInstance) {
       role: 'member',
     })
 
-    recordAlbumEvent(album.id, userId, 'member_joined', { userId })
+    await recordAlbumEvent(album.id, userId, 'member_joined', { userId })
 
     return reply.send({ album })
   })
@@ -233,8 +268,8 @@ export async function albumRoutes(fastify: FastifyInstance) {
   fastify.delete('/:id/members/:userId', async (request, reply) => {
     if (!requireAuth(request, reply)) return
     const albumId = Number((request.params as { id: string }).id)
-    const targetUserId = Number((request.params as { userId: string }).userId)
-    if (isNaN(albumId) || isNaN(targetUserId)) {
+    const targetUserId = (request.params as { userId: string }).userId
+    if (isNaN(albumId) || !targetUserId) {
       return reply.status(400).send({ error: 'Invalid IDs' })
     }
 
@@ -250,7 +285,7 @@ export async function albumRoutes(fastify: FastifyInstance) {
       .delete(albumMembers)
       .where(and(eq(albumMembers.albumId, albumId), eq(albumMembers.userId, targetUserId)))
 
-    recordAlbumEvent(albumId, request.user!.id, 'member_left', { removedUserId: targetUserId })
+    await recordAlbumEvent(albumId, request.user!.id, 'member_left', { removedUserId: targetUserId })
 
     return reply.status(204).send()
   })

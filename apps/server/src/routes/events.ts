@@ -25,7 +25,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const limit = Math.min(100, Math.max(1, Number(query.limit)))
     const offset = Math.max(0, Number(query.offset))
 
-    const events = db
+    const events = await db
       .select({
         event: albumEvents,
         userName: users.name,
@@ -36,7 +36,6 @@ export async function eventRoutes(app: FastifyInstance) {
       .orderBy(desc(albumEvents.createdAt))
       .limit(limit)
       .offset(offset)
-      .all()
 
     return {
       events: events.map(e => ({

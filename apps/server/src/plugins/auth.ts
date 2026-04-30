@@ -1,15 +1,12 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import fp from 'fastify-plugin'
-import { validateSession, getSessionCookie } from '../lib/session.js'
-import { db } from '../db/index.js'
-import { users } from '../db/schema.js'
-import { eq } from 'drizzle-orm'
+import { validateSessionUser, getSessionCookie } from '../lib/session.js'
 
 // Extend Fastify types
 declare module 'fastify' {
   interface FastifyRequest {
     user?: {
-      id: number
+      id: string
       name: string
       email: string
     }
@@ -23,22 +20,14 @@ export const authPlugin: FastifyPluginAsync = fp(async (fastify: FastifyInstance
     const sessionId = getSessionCookie(request)
     if (!sessionId) return
 
-    const session = await validateSession(sessionId)
-    if (!session) {
+    const user = await validateSessionUser(sessionId)
+    if (!user) {
       // Clear invalid cookie
       reply.clearCookie('ct_session', { path: '/' })
       return
     }
 
-    const [user] = await db
-      .select({ id: users.id, name: users.name, email: users.email })
-      .from(users)
-      .where(eq(users.id, session.userId))
-      .limit(1)
-
-    if (user) {
-      request.user = user
-    }
+    request.user = user
   })
 })
 

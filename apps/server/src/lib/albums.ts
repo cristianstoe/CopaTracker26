@@ -8,7 +8,7 @@ export function generateInviteCode(): string {
   return randomBytes(4).toString('hex').toUpperCase()
 }
 
-export async function getAlbumMembership(albumId: number, userId: number) {
+export async function getAlbumMembership(albumId: number, userId: string) {
   const [member] = await db
     .select()
     .from(albumMembers)
