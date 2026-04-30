@@ -1,7 +1,6 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
-import { stickerApi } from '../lib/api'
+import { filterAlbumStickers, useAlbumStickers, type AlbumSticker } from '../lib/album-store'
 import StickerCard from '../components/ui/sticker-card'
 import StickerDetailModal from '../components/ui/sticker-detail-modal'
 import PageHeader from '../components/ui/page-header'
@@ -13,139 +12,58 @@ import { StatsPageSkeleton } from '../components/skeletons'
 import Toast from '../components/ui/toast'
 import { haptic } from '../lib/haptic'
 
-interface Sticker {
-  id: number
-  code: string
-  title: string
-  section: string
-  groupName: string | null
-  type: string
-  team: string | null
-  sortOrder: number
-  isPromo: boolean
-  isFoil: boolean
-  isBaseAlbum: boolean
-  collectionScope: string
-  quantity: number
-  isMissing: boolean
-}
+type Sticker = AlbumSticker
 
 export default function OwnedPage() {
   const { id } = useParams<{ id: string }>()
   const albumId = Number(id)
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const {
+    album,
+    stickers: allStickers,
+    loading,
+    pendingIds,
+    increment,
+    decrement,
+  } = useAlbumStickers(albumId)
 
-  const [albumName, setAlbumName] = useState('')
-  const [stickers, setStickers] = useState<Sticker[]>([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [updating, setUpdating] = useState<Set<number>>(new Set())
+  const deferredSearch = useDeferredValue(search)
   const [selectedSticker, setSelectedSticker] = useState<Sticker | null>(null)
   const [toast, setToast] = useState('')
 
-  const fetchStickers = useCallback(async () => {
-    if (!albumId || isNaN(albumId)) return
-    setLoading(true)
-    try {
-      const params: any = { status: 'owned' }
-      if (search.trim()) params.search = search.trim()
-
-      const res = await stickerApi.list(albumId, params)
-      setAlbumName(res.album?.name || 'Álbum')
-      setStickers(res.stickers || [])
-    } catch (err) {
-      console.error('Erro ao carregar coladas:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [albumId, search])
+  const stickers = useMemo(
+    () => filterAlbumStickers(allStickers, deferredSearch).filter((sticker) => sticker.quantity > 0),
+    [allStickers, deferredSearch]
+  )
 
   useEffect(() => {
-    if (!user) return
-    fetchStickers()
-  }, [user, fetchStickers])
+    if (!selectedSticker) return
+    const updated = allStickers.find((sticker) => sticker.id === selectedSticker.id)
+    setSelectedSticker(updated && updated.quantity > 0 ? updated : null)
+  }, [allStickers, selectedSticker])
 
   const handleIncrement = async (stickerId: number) => {
-    if (updating.has(stickerId)) return
-    let previousSticker: Sticker | null = null
-    let previousSelected = selectedSticker
-    setUpdating((prev) => new Set(prev).add(stickerId))
-    setStickers((prev) => prev.map((s) => {
-      if (s.id !== stickerId) return s
-      previousSticker = s
-      return { ...s, quantity: s.quantity + 1, isMissing: false }
-    }))
-    if (selectedSticker?.id === stickerId) {
-      setSelectedSticker((prev) => prev ? { ...prev, quantity: prev.quantity + 1, isMissing: false } : null)
-    }
+    if (pendingIds.has(stickerId)) return
     try {
-      const res = await stickerApi.increment(albumId, stickerId)
+      await increment(stickerId)
       haptic('light')
-      setStickers((prev) => prev.map((s) => (s.id === stickerId ? { ...s, quantity: res.quantity, isMissing: res.quantity === 0 } : s)))
-      if (selectedSticker?.id === stickerId) {
-        setSelectedSticker((prev) => prev ? { ...prev, quantity: res.quantity, isMissing: res.quantity === 0 } : null)
-      }
     } catch (err) {
       console.error('Erro ao incrementar:', err)
-      if (previousSticker) {
-        setStickers((prev) => prev.map((s) => (s.id === stickerId ? previousSticker! : s)))
-      }
-      setSelectedSticker(previousSelected)
       setToast('Erro ao adicionar figurinha')
       setTimeout(() => setToast(''), 2000)
-    } finally {
-      setUpdating((prev) => { const n = new Set(prev); n.delete(stickerId); return n })
     }
   }
 
   const handleDecrement = async (stickerId: number) => {
-    if (updating.has(stickerId)) return
-    let previousSticker: Sticker | null = null
-    let previousSelected = selectedSticker
-    setUpdating((prev) => new Set(prev).add(stickerId))
-    setStickers((prev) =>
-      prev
-        .map((s) => {
-          if (s.id !== stickerId) return s
-          previousSticker = s
-          const quantity = Math.max(0, s.quantity - 1)
-          return { ...s, quantity, isMissing: quantity === 0 }
-        })
-        .filter((s) => s.quantity > 0)
-    )
-    if (selectedSticker?.id === stickerId) {
-      setSelectedSticker((prev) => {
-        if (!prev) return null
-        const quantity = Math.max(0, prev.quantity - 1)
-        return quantity > 0 ? { ...prev, quantity, isMissing: false } : null
-      })
-    }
+    if (pendingIds.has(stickerId)) return
     try {
-      const res = await stickerApi.decrement(albumId, stickerId)
+      await decrement(stickerId)
       haptic('light')
-      setStickers((prev) => {
-        if (res.quantity === 0) {
-          return prev.filter((s) => s.id !== stickerId)
-        }
-        return prev.map((s) => (s.id === stickerId ? { ...s, quantity: res.quantity, isMissing: false } : s))
-      })
-      if (selectedSticker?.id === stickerId) {
-        setSelectedSticker((prev) => prev ? (res.quantity > 0 ? { ...prev, quantity: res.quantity, isMissing: false } : null) : null)
-      }
     } catch (err) {
       console.error('Erro ao decrementar:', err)
-      if (previousSticker) {
-        setStickers((prev) => {
-          const without = prev.filter((s) => s.id !== stickerId)
-          return [...without, previousSticker!].sort((a, b) => a.sortOrder - b.sortOrder)
-        })
-      }
-      setSelectedSticker(previousSelected)
       setToast('Erro ao remover figurinha')
       setTimeout(() => setToast(''), 2000)
-    } finally {
-      setUpdating((prev) => { const n = new Set(prev); n.delete(stickerId); return n })
     }
   }
 
@@ -154,7 +72,7 @@ export default function OwnedPage() {
 
   return (
     <PageShell>
-      <PageHeader title="Coladas" subtitle={albumName} backTo={`/albums/${albumId}/dashboard`} />
+      <PageHeader title="Coladas" subtitle={album?.name || 'Álbum'} backTo={`/albums/${albumId}/dashboard`} />
 
       <div className="max-w-md mx-auto px-4 py-4 space-y-4">
         {/* Stats */}
@@ -183,7 +101,7 @@ export default function OwnedPage() {
         {/* Results */}
         <p className="text-xs text-[var(--text-muted)]">{loading ? 'Carregando...' : `${stickers.length} colada(s)`}</p>
 
-        {loading ? (
+        {loading && allStickers.length === 0 ? (
           <StatsPageSkeleton />
         ) : stickers.length === 0 ? (
           <div className="text-center py-12 animate-fade-in">
@@ -209,7 +127,7 @@ export default function OwnedPage() {
                     section: sticker.section,
                     quantity: sticker.quantity,
                     isFoil: sticker.isFoil,
-                    isUpdating: updating.has(sticker.id),
+                    isUpdating: pendingIds.has(sticker.id),
                   }}
                   onTap={() => setSelectedSticker(sticker)}
                   onQuickAdd={() => handleIncrement(sticker.id)}
@@ -226,7 +144,7 @@ export default function OwnedPage() {
         onClose={() => setSelectedSticker(null)}
         onIncrement={() => selectedSticker && handleIncrement(selectedSticker.id)}
         onDecrement={() => selectedSticker && handleDecrement(selectedSticker.id)}
-        isUpdating={selectedSticker ? updating.has(selectedSticker.id) : false}
+        isUpdating={selectedSticker ? pendingIds.has(selectedSticker.id) : false}
       />
 
       <Toast message={toast} visible={!!toast} onDismiss={() => setToast('')} />

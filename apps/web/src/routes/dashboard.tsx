@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-import { dashboardApi, stickerApi } from '../lib/api'
+import { dashboardApi } from '../lib/api'
+import { useAlbumStickers } from '../lib/album-store'
 import { getTopCollectedSections } from '../lib/section-helpers'
 import ProgressBar from '../components/ui/progress-bar'
 import Confetti from '../components/animations/confetti'
@@ -60,9 +61,15 @@ export default function DashboardPage() {
   const albumId = Number(id)
   const navigate = useNavigate()
   const { user } = useAuth()
+  const {
+    stats: storeStats,
+    sections: storeSections,
+    loaded: storeLoaded,
+    batchAddByCode,
+  } = useAlbumStickers(albumId)
 
   const [data, setData] = useState<DashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loadingDashboard, setLoadingDashboard] = useState(true)
   const [showConfetti, setShowConfetti] = useState(false)
 
   /* Search / Add */
@@ -84,15 +91,19 @@ export default function DashboardPage() {
   /* Load dashboard */
   useEffect(() => {
     if (!user || !albumId || isNaN(albumId)) return
-    setLoading(true)
+    setLoadingDashboard(true)
     dashboardApi.get(albumId)
       .then((res) => {
         setData(res)
         if (res.stats?.percent === 100) setShowConfetti(true)
       })
       .catch((err) => console.error('Erro ao carregar dashboard:', err))
-      .finally(() => setLoading(false))
+      .finally(() => setLoadingDashboard(false))
   }, [user, albumId])
+
+  useEffect(() => {
+    if (storeLoaded && storeStats.percent === 100) setShowConfetti(true)
+  }, [storeLoaded, storeStats.percent])
 
   /* Add sticker */
   const handleAddSticker = async () => {
@@ -100,12 +111,13 @@ export default function DashboardPage() {
     if (!code || !albumId) return
     setAdding(true)
     try {
-      await stickerApi.batch(albumId, [code])
+      const result = await batchAddByCode(code)
+      if (result?.invalid?.includes(code)) {
+        showToast('Figurinha não encontrada', 'error')
+        return
+      }
       showToast('Figurinha adicionada!')
       setSearchCode('')
-      const res = await dashboardApi.get(albumId)
-      setData(res)
-      if (res.stats?.percent === 100) setShowConfetti(true)
     } catch (err: any) {
       showToast(err.data?.error || 'Erro ao adicionar figurinha', 'error')
     } finally {
@@ -117,8 +129,10 @@ export default function DashboardPage() {
     if (e.key === 'Enter') handleAddSticker()
   }
 
-  const topSections = useMemo(() => getTopCollectedSections(data?.sections || [], 4), [data?.sections])
-  const stats = data?.stats
+  const sections = storeLoaded ? storeSections : data?.sections || []
+  const topSections = useMemo(() => getTopCollectedSections(sections, 4), [sections])
+  const stats = storeLoaded ? storeStats : data?.stats
+  const loading = loadingDashboard && !storeLoaded
 
   const userInitials = user?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || '?'
 
@@ -137,7 +151,7 @@ export default function DashboardPage() {
       <div className="max-w-md mx-auto px-4 pt-5 pb-5 space-y-5">
         {loading ? (
           <DashboardSkeleton />
-        ) : !data ? (
+        ) : !data && !storeLoaded ? (
           <div className="text-center py-16">
             <p className="text-sm" style={{ color: C.onSurfaceVar }}>Erro ao carregar dashboard.</p>
           </div>

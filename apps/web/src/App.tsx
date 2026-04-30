@@ -1,30 +1,31 @@
 import { BrowserRouter, Routes, Route, useNavigate, useParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
-import LoginPage from './routes/login'
-import RegisterPage from './routes/register'
-import LandingPage from './routes/landing'
-import CreateAlbumPage from './routes/albums/create'
-import JoinAlbumPage from './routes/albums/join'
-import AlbumMembersPage from './routes/albums/members'
-import ChecklistPage from './routes/checklist'
-import OwnedPage from './routes/owned'
-import MissingPage from './routes/missing'
-import DuplicatesPage from './routes/duplicates'
-import DashboardPage from './routes/dashboard'
-import HistoryPage from './routes/history'
-import SectionsPage from './routes/sections'
-import NotFoundPage from './routes/not-found'
 import AlbumLayout from './components/album-layout'
 import { albumApi } from './lib/api'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import Card from './components/ui/card'
 import Badge from './components/ui/badge'
 import Button from './components/ui/button'
 import EmptyState from './components/ui/empty-state'
 import LoadingSpinner from './components/ui/loading-spinner'
 import AnimatedBackground from './components/ui/animated-background'
-import CommandPalette from './components/command-palette'
 import ProgressBar from './components/ui/progress-bar'
+
+const LoginPage = lazy(() => import('./routes/login'))
+const RegisterPage = lazy(() => import('./routes/register'))
+const LandingPage = lazy(() => import('./routes/landing'))
+const CreateAlbumPage = lazy(() => import('./routes/albums/create'))
+const JoinAlbumPage = lazy(() => import('./routes/albums/join'))
+const AlbumMembersPage = lazy(() => import('./routes/albums/members'))
+const ChecklistPage = lazy(() => import('./routes/checklist'))
+const OwnedPage = lazy(() => import('./routes/owned'))
+const MissingPage = lazy(() => import('./routes/missing'))
+const DuplicatesPage = lazy(() => import('./routes/duplicates'))
+const DashboardPage = lazy(() => import('./routes/dashboard'))
+const HistoryPage = lazy(() => import('./routes/history'))
+const SectionsPage = lazy(() => import('./routes/sections'))
+const NotFoundPage = lazy(() => import('./routes/not-found'))
+const CommandPalette = lazy(() => import('./components/command-palette'))
 
 interface Album {
   id: number
@@ -320,25 +321,35 @@ function App() {
       <AnimatedBackground />
       <BrowserRouter>
         <AuthProvider>
-          <Routes>
-            <Route path="/" element={<AlbumsListPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/albums/create" element={<CreateAlbumPage />} />
-            <Route path="/albums/join" element={<JoinAlbumPage />} />
-            <Route path="/albums/:id" element={<AlbumLayout />}>
-              <Route path="members" element={<AlbumMembersPage />} />
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="checklist" element={<ChecklistPage />} />
-              <Route path="owned" element={<OwnedPage />} />
-              <Route path="missing" element={<MissingPage />} />
-              <Route path="duplicates" element={<DuplicatesPage />} />
-              <Route path="history" element={<HistoryPage />} />
-              <Route path="sections" element={<SectionsPage />} />
-            </Route>
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-          <CommandPaletteWrapper />
+          <Suspense
+            fallback={
+              <div className="min-h-[100dvh] flex items-center justify-center bg-[var(--bg-base)]">
+                <LoadingSpinner label="Carregando..." />
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<AlbumsListPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/albums/create" element={<CreateAlbumPage />} />
+              <Route path="/albums/join" element={<JoinAlbumPage />} />
+              <Route path="/albums/:id" element={<AlbumLayout />}>
+                <Route path="members" element={<AlbumMembersPage />} />
+                <Route path="dashboard" element={<DashboardPage />} />
+                <Route path="checklist" element={<ChecklistPage />} />
+                <Route path="owned" element={<OwnedPage />} />
+                <Route path="missing" element={<MissingPage />} />
+                <Route path="duplicates" element={<DuplicatesPage />} />
+                <Route path="history" element={<HistoryPage />} />
+                <Route path="sections" element={<SectionsPage />} />
+              </Route>
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
+          <Suspense fallback={null}>
+            <CommandPaletteWrapper />
+          </Suspense>
         </AuthProvider>
       </BrowserRouter>
     </>

@@ -167,6 +167,16 @@
     contain-intrinsic-size: 96px 118px;
   }
 
+  .album-group-section {
+    content-visibility: auto;
+    contain: layout paint style;
+    contain-intrinsic-size: 320px 540px;
+  }
+
+  .album-sticker-card {
+    contain: layout style;
+  }
+
   @media (min-width: 410px) {
     .sticker-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -1,10 +1,10 @@
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-import { stickerApi } from '../lib/api'
 import { getFlagSrc } from '../lib/flags'
 import { formatMissingList, copyToClipboard } from '../lib/export'
+import { filterAlbumStickers, useAlbumStickers, type AlbumSticker } from '../lib/album-store'
 import StickerDetailModal from '../components/ui/sticker-detail-modal'
 import Toast from '../components/ui/toast'
 import { StatsPageSkeleton } from '../components/skeletons'
@@ -26,22 +26,7 @@ const C = {
   navHover:     '#181818',
 } as const
 
-interface Sticker {
-  id: number
-  code: string
-  title: string
-  section: string
-  groupName: string | null
-  type: string
-  team: string | null
-  sortOrder: number
-  isPromo: boolean
-  isFoil: boolean
-  isBaseAlbum: boolean
-  collectionScope: string
-  quantity: number
-  isMissing: boolean
-}
+type Sticker = AlbumSticker
 
 type FilterKey = 'all' | 'teams' | 'specials' | 'coca'
 
@@ -108,88 +93,53 @@ export default function MissingPage() {
   const albumId = Number(id)
   const navigate = useNavigate()
   const { user } = useAuth()
+  const {
+    album,
+    stickers: allStickers,
+    loading,
+    pendingIds,
+    increment,
+  } = useAlbumStickers(albumId)
 
-  const [albumName, setAlbumName] = useState('')
-  const [stickers, setStickers] = useState<Sticker[]>([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const deferredSearch = useDeferredValue(search)
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all')
-  const [updating, setUpdating] = useState<Set<number>>(new Set())
   const [toast, setToast] = useState('')
   const [selectedSticker, setSelectedSticker] = useState<Sticker | null>(null)
 
-  const fetchStickers = useCallback(async () => {
-    if (!albumId || isNaN(albumId)) return
-    setLoading(true)
-    try {
-      const params: any = { status: 'missing' }
-      if (search.trim()) params.search = search.trim()
-
-      const res = await stickerApi.list(albumId, params)
-      setAlbumName(res.album?.name || 'Álbum')
-      setStickers(res.stickers || [])
-    } catch (err) {
-      console.error('Erro ao carregar faltantes:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [albumId, search])
-
   useEffect(() => {
-    if (!user) return
-    fetchStickers()
-  }, [user, fetchStickers])
+    if (!selectedSticker) return
+    const updated = allStickers.find((sticker) => sticker.id === selectedSticker.id)
+    setSelectedSticker(updated && updated.quantity === 0 ? updated : null)
+  }, [allStickers, selectedSticker])
 
   /* Filtrar stickers */
   const filteredStickers = useMemo(() => {
-    let result = stickers
+    let result = filterAlbumStickers(allStickers, deferredSearch).filter((s) => s.quantity === 0)
     if (activeFilter !== 'all') {
       result = result.filter((s) => getStickerCategory(s) === activeFilter)
     }
     return result
-  }, [stickers, activeFilter])
+  }, [allStickers, deferredSearch, activeFilter])
 
   /* Agrupar */
   const grouped = useMemo(() => groupStickers(filteredStickers), [filteredStickers])
 
   const handleIncrement = async (stickerId: number) => {
-    if (updating.has(stickerId)) return
-    let previousSticker: Sticker | null = null
-    let previousSelected = selectedSticker
-    setUpdating((prev) => new Set(prev).add(stickerId))
-    setStickers((prev) => {
-      previousSticker = prev.find((s) => s.id === stickerId) || null
-      return prev.filter((s) => s.id !== stickerId)
-    })
-    if (selectedSticker?.id === stickerId) {
-      setSelectedSticker(null)
-    }
+    if (pendingIds.has(stickerId)) return
     try {
-      await stickerApi.increment(albumId, stickerId)
-      setStickers((prev) => prev.filter((s) => s.id !== stickerId))
-      if (selectedSticker?.id === stickerId) {
-        setSelectedSticker(null)
-      }
+      await increment(stickerId)
       setToast('Figurinha adicionada!')
       setTimeout(() => setToast(''), 1500)
     } catch (err) {
       console.error('Erro ao incrementar:', err)
-      if (previousSticker) {
-        setStickers((prev) => {
-          const without = prev.filter((s) => s.id !== stickerId)
-          return [...without, previousSticker!].sort((a, b) => a.sortOrder - b.sortOrder)
-        })
-      }
-      setSelectedSticker(previousSelected)
       setToast('Erro ao adicionar figurinha')
       setTimeout(() => setToast(''), 2000)
-    } finally {
-      setUpdating((prev) => { const n = new Set(prev); n.delete(stickerId); return n })
     }
   }
 
   const handleCopy = async () => {
-    const text = formatMissingList(albumName, filteredStickers)
+    const text = formatMissingList(album?.name || 'Álbum', filteredStickers)
     const ok = await copyToClipboard(text)
     setToast(ok ? 'Lista copiada!' : 'Erro ao copiar')
     setTimeout(() => setToast(''), 2000)
@@ -210,7 +160,7 @@ export default function MissingPage() {
   return (
     <div className="min-h-[100dvh] pb-24" style={{ backgroundColor: C.bgPage }}>
       <div className="max-w-md mx-auto px-4 pt-5 pb-5 space-y-5">
-        {loading ? (
+        {loading && allStickers.length === 0 ? (
           <StatsPageSkeleton />
         ) : (
           <>
@@ -366,8 +316,8 @@ export default function MissingPage() {
                     key={g.group}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: gi * 0.05 }}
-                    className="flex flex-col gap-2"
+                    transition={{ delay: Math.min(gi, 6) * 0.03 }}
+                    className="album-group-section flex flex-col gap-2"
                   >
                     {/* Grupo header */}
                     <div className="flex items-center gap-2">
@@ -443,7 +393,7 @@ export default function MissingPage() {
         onClose={() => setSelectedSticker(null)}
         onIncrement={() => selectedSticker && handleIncrement(selectedSticker.id)}
         onDecrement={() => {}}
-        isUpdating={selectedSticker ? updating.has(selectedSticker.id) : false}
+        isUpdating={selectedSticker ? pendingIds.has(selectedSticker.id) : false}
       />
     </div>
   )

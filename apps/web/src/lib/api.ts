@@ -72,6 +72,12 @@ export const stickerApi = {
     return api(`/albums/${albumId}/stickers?${query.toString()}`)
   },
 
+  catalog: (albumId: number) =>
+    api(`/albums/${albumId}/stickers/catalog`),
+
+  quantities: (albumId: number) =>
+    api(`/albums/${albumId}/stickers/quantities`),
+
   increment: (albumId: number, stickerId: number) =>
     api(`/albums/${albumId}/stickers/${stickerId}/increment`, { method: 'POST' }),
 

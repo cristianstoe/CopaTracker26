@@ -1,7 +1,6 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
-import { stickerApi } from '../lib/api'
+import { filterAlbumStickers, useAlbumStickers, type AlbumSticker } from '../lib/album-store'
 import { formatDuplicateList, copyToClipboard } from '../lib/export'
 import StickerCard from '../components/ui/sticker-card'
 import StickerDetailModal from '../components/ui/sticker-detail-modal'
@@ -13,105 +12,44 @@ import SearchInput from '../components/ui/search-input'
 import { StatsPageSkeleton } from '../components/skeletons'
 import Toast from '../components/ui/toast'
 
-interface Sticker {
-  id: number
-  code: string
-  title: string
-  section: string
-  groupName: string | null
-  type: string
-  team: string | null
-  sortOrder: number
-  isPromo: boolean
-  isFoil: boolean
-  isBaseAlbum: boolean
-  collectionScope: string
-  quantity: number
-  isMissing: boolean
-}
+type Sticker = AlbumSticker
 
 export default function DuplicatesPage() {
   const { id } = useParams<{ id: string }>()
   const albumId = Number(id)
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const {
+    album,
+    stickers: allStickers,
+    loading,
+    pendingIds,
+    decrement,
+  } = useAlbumStickers(albumId)
 
-  const [albumName, setAlbumName] = useState('')
-  const [stickers, setStickers] = useState<Sticker[]>([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [updating, setUpdating] = useState<Set<number>>(new Set())
+  const deferredSearch = useDeferredValue(search)
   const [toast, setToast] = useState('')
   const [selectedSticker, setSelectedSticker] = useState<Sticker | null>(null)
 
-  const fetchStickers = useCallback(async () => {
-    if (!albumId || isNaN(albumId)) return
-    setLoading(true)
-    try {
-      const params: any = { status: 'duplicate' }
-      if (search.trim()) params.search = search.trim()
-
-      const res = await stickerApi.list(albumId, params)
-      setAlbumName(res.album?.name || 'Álbum')
-      setStickers(res.stickers || [])
-    } catch (err) {
-      console.error('Erro ao carregar repetidas:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [albumId, search])
+  const stickers = useMemo(
+    () => filterAlbumStickers(allStickers, deferredSearch).filter((sticker) => sticker.quantity >= 2),
+    [allStickers, deferredSearch]
+  )
 
   useEffect(() => {
-    if (!user) return
-    fetchStickers()
-  }, [user, fetchStickers])
+    if (!selectedSticker) return
+    const updated = allStickers.find((sticker) => sticker.id === selectedSticker.id)
+    setSelectedSticker(updated && updated.quantity >= 2 ? updated : null)
+  }, [allStickers, selectedSticker])
 
   const handleDecrement = async (stickerId: number) => {
-    if (updating.has(stickerId)) return
-    let previousSticker: Sticker | null = null
-    let previousSelected = selectedSticker
-    setUpdating((prev) => new Set(prev).add(stickerId))
-    setStickers((prev) =>
-      prev
-        .map((s) => {
-          if (s.id !== stickerId) return s
-          previousSticker = s
-          const quantity = Math.max(0, s.quantity - 1)
-          return { ...s, quantity, isMissing: quantity === 0 }
-        })
-        .filter((s) => s.quantity >= 2)
-    )
-    if (selectedSticker?.id === stickerId) {
-      setSelectedSticker((prev) => {
-        if (!prev) return null
-        const quantity = Math.max(0, prev.quantity - 1)
-        return quantity >= 2 ? { ...prev, quantity, isMissing: false } : null
-      })
-    }
+    if (pendingIds.has(stickerId)) return
     try {
-      const res = await stickerApi.decrement(albumId, stickerId)
-      setStickers((prev) => {
-        if (res.quantity < 2) {
-          return prev.filter((s) => s.id !== stickerId)
-        }
-        return prev.map((s) => (s.id === stickerId ? { ...s, quantity: res.quantity, isMissing: false } : s))
-      })
-      if (selectedSticker?.id === stickerId) {
-        setSelectedSticker((prev) => prev ? (res.quantity >= 2 ? { ...prev, quantity: res.quantity, isMissing: false } : null) : null)
-      }
+      await decrement(stickerId)
     } catch (err) {
       console.error('Erro ao decrementar:', err)
-      if (previousSticker) {
-        setStickers((prev) => {
-          const without = prev.filter((s) => s.id !== stickerId)
-          return [...without, previousSticker!].sort((a, b) => a.sortOrder - b.sortOrder)
-        })
-      }
-      setSelectedSticker(previousSelected)
       setToast('Erro ao remover figurinha')
       setTimeout(() => setToast(''), 2000)
-    } finally {
-      setUpdating((prev) => { const n = new Set(prev); n.delete(stickerId); return n })
     }
   }
 
@@ -126,7 +64,7 @@ export default function DuplicatesPage() {
 
   return (
     <PageShell>
-      <PageHeader title="Repetidas" subtitle={albumName} backTo={`/albums/${albumId}/dashboard`} />
+      <PageHeader title="Repetidas" subtitle={album?.name || 'Álbum'} backTo={`/albums/${albumId}/dashboard`} />
 
       <div className="max-w-md mx-auto px-4 py-4 space-y-4">
         {/* Stats */}
@@ -160,7 +98,7 @@ export default function DuplicatesPage() {
         {/* Toast */}
         <Toast message={toast} visible={!!toast} onDismiss={() => setToast('')} />
 
-        {loading ? (
+        {loading && allStickers.length === 0 ? (
           <StatsPageSkeleton />
         ) : stickers.length === 0 ? (
           <div className="text-center py-12 animate-fade-in">
@@ -187,7 +125,7 @@ export default function DuplicatesPage() {
                     section: sticker.section,
                     quantity: sticker.quantity,
                     isFoil: sticker.isFoil,
-                    isUpdating: updating.has(sticker.id),
+                    isUpdating: pendingIds.has(sticker.id),
                   }}
                   onTap={() => setSelectedSticker(sticker)}
                   onQuickRemove={() => handleDecrement(sticker.id)}
@@ -203,7 +141,7 @@ export default function DuplicatesPage() {
         onClose={() => setSelectedSticker(null)}
         onIncrement={() => {}}
         onDecrement={() => selectedSticker && handleDecrement(selectedSticker.id)}
-        isUpdating={selectedSticker ? updating.has(selectedSticker.id) : false}
+        isUpdating={selectedSticker ? pendingIds.has(selectedSticker.id) : false}
       />
 
     </PageShell>
