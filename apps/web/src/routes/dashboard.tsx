@@ -164,16 +164,27 @@ export default function DashboardPage() {
               transition={{ type: 'spring', stiffness: 300, damping: 24 }}
               className="flex items-center justify-between"
             >
-              <div>
-                <h1
-                  className="text-lg font-semibold tracking-tight"
-                  style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.onBackground }}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => navigate('/')}
+                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+                  style={{ backgroundColor: C.surfaceHigh, border: `1px solid ${C.glassBorder}`, color: C.onSurfaceVar }}
                 >
-                  Copa<span style={{ color: C.primary }}>Tracker26</span>
-                </h1>
-                <p className="text-[11px] mt-0.5" style={{ color: C.onSurfaceVar }}>
-                  Álbum compartilhado · Copa 2026
-                </p>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                  </svg>
+                </button>
+                <div>
+                  <h1
+                    className="text-lg font-semibold tracking-tight"
+                    style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.onBackground }}
+                  >
+                    Copa<span style={{ color: C.primary }}>Tracker26</span>
+                  </h1>
+                  <p className="text-[11px] mt-0.5" style={{ color: C.onSurfaceVar }}>
+                    Álbum compartilhado · Copa 2026
+                  </p>
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
