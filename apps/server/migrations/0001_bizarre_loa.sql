@@ -1,0 +1,1 @@
+ALTER TABLE `stickers` ADD `collection_scope` text DEFAULT 'MAIN_ALBUM' NOT NULL;

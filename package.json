@@ -1,0 +1,30 @@
+{
+  "name": "copatracker26",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "dev:server": "npm run dev -w apps/server",
+    "build:web": "npm run build -w apps/web",
+    "build:server": "npm run build -w apps/server",
+    "build:all": "npm run build:server && npm run build:web",
+    "start:server": "node apps/server/dist/index.js",
+    "deploy": "bash scripts/deploy.sh",
+    "backup": "cd apps/server && npx tsx ../../scripts/backup.ts"
+  },
+  "devDependencies": {
+    "@vitest/ui": "^4.1.5",
+    "drizzle-kit": "^0.31.10",
+    "drizzle-orm": "^0.45.2",
+    "typescript": "^5.4.5",
+    "vitest": "^4.1.5"
+  },
+  "dependencies": {
+    "@fontsource/geist": "^5.2.8",
+    "@fontsource/geist-mono": "^5.2.7",
+    "@phosphor-icons/react": "^2.1.10"
+  }
+}

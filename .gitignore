@@ -1,0 +1,9 @@
+node_modules
+.env
+data/*.sqlite
+data/backups
+*.log
+dist
+build
+.vite
+*.local

@@ -1,0 +1,20 @@
+# CopaTracker26 — Snippet para Caddyfile
+# Adicionar este bloco ao /etc/caddy/Caddyfile
+
+copa.shbz.qzz.io {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3030
+	}
+
+	handle /health {
+		reverse_proxy 127.0.0.1:3030
+	}
+
+	handle {
+		root * /home/cristianstoe/projects/CopaTracker26/apps/web/dist
+		try_files {path} {path}/ /index.html
+		file_server
+	}
+}

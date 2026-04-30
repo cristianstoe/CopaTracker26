@@ -1,0 +1,17 @@
+[Unit]
+Description=CopaTracker26 backend
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=cristianstoe
+WorkingDirectory=/home/cristianstoe/projects/CopaTracker26
+EnvironmentFile=/etc/copatracker26/server.env
+ExecStart=/usr/bin/env npm run start:server
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=multi-user.target
