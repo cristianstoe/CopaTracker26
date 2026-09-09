@@ -1,6 +1,6 @@
 import * as fs from 'fs'
 
-// Gera seed mock com exatamente 980 figurinhas para testar seed-db.ts
+// Gera seed mock com exatamente 994 figurinhas para testar seed-db.ts
 const TEAMS = ['BRA', 'ARG', 'GER', 'FRA', 'ESP', 'MEX', 'USA', 'ENG', 'ITA', 'NED', 'POR', 'URU', 'COL', 'JPN', 'KOR']
 const STICKERS_PER_TEAM = 19 // 19 * 15 = 285
 const SPECIALS = 15 // FWC1-FWC15
@@ -119,7 +119,7 @@ for (let i = 1; i <= 20; i++) {
     sourceSection: 'Coca Cola / Latin America',
     isPromo: true,
     isFoil: false,
-    isBaseAlbum: false,
+    isBaseAlbum: true,
     isEnabled: true,
   })
 }
@@ -143,7 +143,7 @@ for (let i = 1; i <= 8; i++) {
   })
 }
 
-// Extra allowed (20) to reach 980
+// Extra allowed (20) to reach 994
 for (let i = 1; i <= 20; i++) {
   sortOrder++
   stickers.push({
@@ -164,8 +164,8 @@ for (let i = 1; i <= 20; i++) {
 
 console.log(`Total gerado: ${stickers.length}`)
 
-if (stickers.length !== 980) {
-  console.error(`Divergência: gerado ${stickers.length}, esperado 980`)
+if (stickers.length !== 994) {
+  console.error(`Divergência: gerado ${stickers.length}, esperado 994`)
   process.exit(1)
 }
 

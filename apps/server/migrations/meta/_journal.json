@@ -8,6 +8,27 @@
       "when": 1777549665969,
       "tag": "0000_strong_molly_hayes",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1777582598379,
+      "tag": "0001_watery_white_queen",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1777589000000,
+      "tag": "0002_fix_missing_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1777597000000,
+      "tag": "0003_repair_payment_schema",
+      "breakpoints": true
     }
   ]
 }

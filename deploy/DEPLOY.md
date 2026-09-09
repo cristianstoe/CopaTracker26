@@ -36,9 +36,33 @@ DATABASE_SSL=false
 DATABASE_POOL_SIZE=10
 BACKUP_DIR=/home/cristianstoe/projects/CopaTracker26/apps/server/data/backups
 SESSION_SECRET=<gerar um hash aleatório de 64 chars>
+BETTER_AUTH_SECRET=<gerar outro hash aleatório de 64 chars>
+BETTER_AUTH_URL=https://copatracker.app
+CLIENT_ORIGIN=https://copatracker.app
 ```
 
 > **Nunca versione este arquivo.** Ele está no `.gitignore`.
+
+Google OAuth é opcional. Para deixar o login por Google desligado, mantenha as duas variáveis abaixo vazias ou ausentes:
+
+```
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+```
+
+Para habilitar login Google, configure as duas juntas no `/etc/copatracker26/server.env` e cadastre no Google Cloud o redirect URI:
+
+```
+https://copatracker.app/api/auth/callback/google
+```
+
+TikTok Ads tracking é opcional no frontend. Para habilitar o Pixel, defina o ID antes do build do web app:
+
+```
+VITE_TIKTOK_PIXEL_ID=<pixel-id-do-tiktok>
+```
+
+Sem essa variável, o código de tracking fica inativo.
 
 ---
 
@@ -128,8 +152,8 @@ Usuários antigos recebem IDs textuais estáveis no formato `legacy_<id>`, e o s
 
 ## 7. Verificar
 
-- App: https://copa.shbz.qzz.io
-- Health: https://copa.shbz.qzz.io/api/v1/health
+- App: https://copatracker.app
+- Health: https://copatracker.app/api/v1/health
 
 ---
 
@@ -142,7 +166,7 @@ npm run backup
 Ou via endpoint admin (requer login):
 
 ```bash
-curl -X POST https://copa.shbz.qzz.io/api/v1/admin/backup
+curl -X POST https://copatracker.app/api/v1/admin/backup
 ```
 
 Backups agora são dumps PostgreSQL (`*.dump`). Para restaurar:

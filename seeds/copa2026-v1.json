@@ -4,7 +4,7 @@
     "sourceUrl": "https://www.laststicker.com/cards/panini_world_cup_2026/",
     "version": "v1-mock",
     "importedAt": "2026-04-28T23:09:36.920Z",
-    "totalStickers": 980
+    "totalStickers": 994
   },
   "collection": {
     "name": "Copa do Mundo 2026",
@@ -13073,8 +13073,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM2",
@@ -13087,8 +13088,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM3",
@@ -13101,8 +13103,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM4",
@@ -13115,8 +13118,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM5",
@@ -13129,8 +13133,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM6",
@@ -13143,8 +13148,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM7",
@@ -13157,8 +13163,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM8",
@@ -13171,8 +13178,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM9",
@@ -13185,8 +13193,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM10",
@@ -13199,8 +13208,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM11",
@@ -13213,8 +13223,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM12",
@@ -13227,8 +13238,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM13",
@@ -13241,8 +13253,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM14",
@@ -13255,8 +13268,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM15",
@@ -13269,8 +13283,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM16",
@@ -13283,8 +13298,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM17",
@@ -13297,8 +13313,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM18",
@@ -13311,8 +13328,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM19",
@@ -13325,8 +13343,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "CC-LAM20",
@@ -13339,8 +13358,9 @@
       "sourceSection": "Coca Cola / Latin America",
       "isPromo": true,
       "isFoil": false,
-      "isBaseAlbum": false,
-      "isEnabled": true
+      "isBaseAlbum": true,
+      "isEnabled": true,
+      "collectionScope": "MAIN_ALBUM"
     },
     {
       "code": "FOIL1",

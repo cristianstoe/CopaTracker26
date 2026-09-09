@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { albumApi } from '../../lib/api'
+import { albumApi, getApiErrorMessage } from '../../lib/api'
+import { trackTikTokEvent } from '../../lib/tracking'
 import Button from '../../components/ui/button'
 import InputField from '../../components/ui/input-field'
 import PageHeader from '../../components/ui/page-header'
@@ -18,9 +19,10 @@ export default function CreateAlbumPage() {
     setSubmitting(true)
     try {
       await albumApi.create({ name })
+      trackTikTokEvent('CreateAlbum', { content_name: 'first_album' })
       navigate('/')
-    } catch (err: any) {
-      setError(err.data?.error || 'Erro ao criar álbum')
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Erro ao criar álbum'))
     } finally {
       setSubmitting(false)
     }

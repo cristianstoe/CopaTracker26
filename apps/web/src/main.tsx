@@ -9,16 +9,25 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>
 )
 
-/* ── Service Worker Registration ── */
+/* ── Service Worker Cleanup ──
+   Disable offline caching until deploy/cache invalidation is hardened. */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register('/sw.js')
-      .then((registration) => {
-        console.log('SW registered:', registration.scope)
-      })
+      .getRegistrations()
+      .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
       .catch((error) => {
-        console.log('SW registration failed:', error)
+        console.log('SW cleanup failed:', error)
+      })
+  })
+}
+
+if ('caches' in window) {
+  window.addEventListener('load', () => {
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('copatracker-')).map((key) => caches.delete(key))))
+      .catch((error) => {
+        console.log('Cache cleanup failed:', error)
       })
   })
 }

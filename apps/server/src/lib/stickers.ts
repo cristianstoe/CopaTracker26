@@ -1,22 +1,26 @@
 import { db } from '../db/index.js'
 import { albumStickers, stickers, albumEvents, albumMembers } from '../db/schema.js'
-import { eq, and, sql } from 'drizzle-orm'
+import { eq, and, inArray, sql } from 'drizzle-orm'
 
 /**
  * Inicializa album_stickers para um álbum recém-criado.
- * Insere todos os stickers do tipo MAIN_ALBUM com quantity=0.
+ * Insere o álbum principal e extras rastreáveis com quantity=0.
  */
-export async function initializeAlbumStickers(albumId: number) {
-  const mainAlbumStickers = await db
+export async function initializeAlbumStickers(albumId: number, collectionId: number) {
+  const catalogStickers = await db
     .select({ id: stickers.id })
     .from(stickers)
-    .where(eq(stickers.collectionScope, 'MAIN_ALBUM'))
+    .where(and(
+      eq(stickers.collectionId, collectionId),
+      eq(stickers.isEnabled, true),
+      inArray(stickers.collectionScope, ['MAIN_ALBUM', 'OPTIONAL_EXTRA'])
+    ))
 
-  if (mainAlbumStickers.length === 0) return
+  if (catalogStickers.length === 0) return
 
   const batchSize = 100
-  for (let i = 0; i < mainAlbumStickers.length; i += batchSize) {
-    const batch = mainAlbumStickers.slice(i, i + batchSize)
+  for (let i = 0; i < catalogStickers.length; i += batchSize) {
+    const batch = catalogStickers.slice(i, i + batchSize)
     await db.insert(albumStickers).values(
       batch.map(s => ({
         albumId,

@@ -60,6 +60,7 @@ interface AlbumCacheEntry {
 }
 
 interface PersistedAlbumCache {
+  cacheVersion?: string
   album?: AlbumSummary
   catalog: StickerCatalogItem[]
   quantities: Record<number, number>
@@ -68,7 +69,8 @@ interface PersistedAlbumCache {
   loadedAt: number
 }
 
-const CATALOG_TTL_MS = 24 * 60 * 60 * 1000
+const CATALOG_CACHE_VERSION = 'catalog-2026-05-01-v2'
+const CATALOG_TTL_MS = 5 * 60 * 1000
 const QUANTITIES_TTL_MS = 45 * 1000
 const cache = new Map<number, AlbumCacheEntry>()
 const listeners = new Set<() => void>()
@@ -89,15 +91,32 @@ function emitChange() {
 }
 
 function storageKey(albumId: number) {
-  return `album-cache:${albumId}`
+  return `album-cache:${CATALOG_CACHE_VERSION}:${albumId}`
+}
+
+function cleanupLegacyAlbumCaches() {
+  if (typeof window === 'undefined') return
+  try {
+    const currentPrefix = `album-cache:${CATALOG_CACHE_VERSION}:`
+    for (let i = window.sessionStorage.length - 1; i >= 0; i -= 1) {
+      const key = window.sessionStorage.key(i)
+      if (key?.startsWith('album-cache:') && !key.startsWith(currentPrefix)) {
+        window.sessionStorage.removeItem(key)
+      }
+    }
+  } catch {
+    // Cache cleanup is best-effort.
+  }
 }
 
 function readPersisted(albumId: number): PersistedAlbumCache | null {
   if (typeof window === 'undefined') return null
   try {
+    cleanupLegacyAlbumCaches()
     const raw = window.sessionStorage.getItem(storageKey(albumId))
     if (!raw) return null
     const parsed = JSON.parse(raw) as PersistedAlbumCache
+    if (parsed.cacheVersion !== CATALOG_CACHE_VERSION) return null
     if (!Array.isArray(parsed.catalog) || typeof parsed.quantities !== 'object') return null
     return parsed
   } catch {
@@ -109,6 +128,7 @@ function persist(entry: AlbumCacheEntry) {
   if (typeof window === 'undefined') return
   try {
     const payload: PersistedAlbumCache = {
+      cacheVersion: CATALOG_CACHE_VERSION,
       album: entry.album,
       catalog: entry.catalog,
       quantities: entry.quantities,
@@ -250,17 +270,18 @@ export function getAlbumStickers(albumId: number): AlbumSticker[] {
 }
 
 function getStats(stickers: AlbumSticker[]): AlbumStats {
-  const totalMain = stickers.length
-  const obtained = stickers.filter((sticker) => sticker.quantity > 0).length
+  const mainStickers = stickers.filter((sticker) => sticker.collectionScope === 'MAIN_ALBUM')
+  const totalMain = mainStickers.length
+  const obtained = mainStickers.filter((sticker) => sticker.quantity > 0).length
   const missing = totalMain - obtained
-  const duplicates = stickers.reduce((sum, sticker) => sum + Math.max(0, sticker.quantity - 1), 0)
+  const duplicates = mainStickers.reduce((sum, sticker) => sum + Math.max(0, sticker.quantity - 1), 0)
   const percent = totalMain > 0 ? Math.round((obtained / totalMain) * 100) : 0
   return { totalMain, obtained, missing, duplicates, percent }
 }
 
 function getSections(stickers: AlbumSticker[]): SectionProgress[] {
   const sections = new Map<string, { total: number; obtained: number }>()
-  for (const sticker of stickers) {
+  for (const sticker of stickers.filter((item) => item.collectionScope === 'MAIN_ALBUM')) {
     const current = sections.get(sticker.section) ?? { total: 0, obtained: 0 }
     current.total += 1
     if (sticker.quantity > 0) current.obtained += 1
@@ -320,17 +341,16 @@ export function decrementSticker(albumId: number, stickerId: number) {
 }
 
 export async function batchAddByCode(albumId: number, code: string) {
-  const normalized = code.trim().toUpperCase()
+  const normalized = code.trim().toUpperCase().replace(/^CC-LAM(\d+)$/, 'CC$1')
   const entry = getEntry(albumId)
+  await loadCatalog(albumId)
   const sticker = entry.catalog.find((item) => item.code.toUpperCase() === normalized)
 
   if (sticker) {
     return incrementSticker(albumId, sticker.id)
   }
 
-  const res = await stickerApi.batch(albumId, [normalized])
-  await refreshAlbumQuantities(albumId, true)
-  return res
+  return { updated: [], invalid: [normalized] }
 }
 
 export function invalidateAlbum(albumId: number) {

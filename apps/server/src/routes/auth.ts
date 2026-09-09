@@ -40,7 +40,7 @@ export async function authRoutes(fastify: FastifyInstance) {
     const [user] = await db
       .insert(users)
       .values({ id: userId, name, email, passwordHash })
-      .returning({ id: users.id, name: users.name, email: users.email })
+      .returning({ id: users.id, name: users.name, email: users.email, image: users.image })
 
     await db.insert(accounts).values({
       id: randomUUID(),
@@ -81,7 +81,7 @@ export async function authRoutes(fastify: FastifyInstance) {
     const { id: sessionId } = await createSession(user.id)
     setSessionCookie(reply, sessionId)
 
-    return reply.send({ user: { id: user.id, name: user.name, email: user.email } })
+    return reply.send({ user: { id: user.id, name: user.name, email: user.email, image: user.image } })
   })
 
   fastify.post('/logout', async (request, reply) => {

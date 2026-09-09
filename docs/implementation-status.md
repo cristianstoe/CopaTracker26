@@ -1089,5 +1089,129 @@ Tornar os 4 cards de "Destaques por Seção" na Home dinâmicos, mostrando autom
 
 ---
 
-**Última atualização deste documento:** 2026-04-29
-**Próxima etapa aberta:** **H14 — Deploy self-host com Caddy e Cloudflare Tunnel**
+---
+
+## 8. Etapas de Pagamentos e Premium (Nova Fase)
+
+Documento de referência: `docs/payments-plan.md`
+
+### P1 — Schema e Seed de Planos/Pagamentos
+
+**Objetivo**
+Criar tabelas do banco para suportar pagamentos via Mercado Pago e sistema de planos Free/Mensal/Lifetime.
+
+**Arquivos esperados**
+- `apps/server/src/db/schema.ts` — tabelas `plans`, `subscriptions`, `payments`
+- `apps/server/src/db/seeds/plans.ts` — seed dos 3 planos
+- Migration gerada e aplicada
+
+**Critérios de aceite**
+- [ ] Tabela `plans` com 3 registros: free, premium_monthly (R$4,90), premium_lifetime (R$30,00)
+- [ ] Tabela `subscriptions` com FK para users e plans, campos do MP
+- [ ] Tabela `payments` com rastreamento imutável de todos os pagamentos
+- [ ] Colunas `plan_status`, `plan_expires_at`, `subscription_id` em `users`
+- [ ] Coluna `is_limited` em `albums`
+- [ ] Migration aplicada com sucesso
+
+**Status atual:** TODO
+
+**Próxima ação:** P2 — Backend de Pagamentos
+
+---
+
+### P2 — Backend de Pagamentos (Mercado Pago)
+
+**Objetivo**
+Implementar rotas backend para criar intenções de pagamento, processar pagamentos, criar assinaturas e receber webhooks.
+
+**Arquivos esperados**
+- `apps/server/src/lib/mercadopago.ts` — cliente MP configurado
+- `apps/server/src/routes/payments.ts` — endpoints REST
+- `apps/server/src/plugins/premium.ts` — middleware requirePremium
+
+**Endpoints**
+- `POST /api/v1/payments/intent` — intenção de pagamento (lifetime)
+- `POST /api/v1/payments/process` — processar pagamento
+- `POST /api/v1/payments/subscription/intent` — intenção de assinatura (mensal)
+- `POST /api/v1/payments/subscription/create` — criar assinatura no MP
+- `POST /api/v1/payments/webhook` — receber notificações do MP
+- `GET /api/v1/payments/status` — status do usuário logado
+- `POST /api/v1/payments/cancel` — cancelar assinatura mensal
+
+**Critérios de aceite**
+- [ ] SDK `mercadopago` instalado e configurado
+- [ ] Rotas criam corretamente Orders (lifetime) e PreApprovals (mensal)
+- [ ] Webhook valida pagamentos via consulta idempotente à API do MP
+- [ ] Status do usuário atualizado corretamente (free ↔ premium)
+- [ ] Middleware `requirePremium` bloqueia rotas protegidas com 403
+
+**Status atual:** TODO
+
+**Próxima ação:** P3 — Frontend de Pagamentos
+
+---
+
+### P3 — Frontend de Pagamentos e Paywalls
+
+**Objetivo**
+Integrar Payment Brick no React, criar tela de upsell e implementar paywalls nas funcionalidades limitadas.
+
+**Arquivos esperados**
+- `apps/web/src/components/payment-brick.tsx` — componente do Brick
+- `apps/web/src/routes/premium.tsx` — tela de assinatura
+- `apps/web/src/components/paywall-modal.tsx` — modal de bloqueio
+- `apps/web/src/hooks/use-plan-limits.ts` — hook de verificação
+
+**Critérios de aceite**
+- [ ] Script do MP carregado em `index.html`
+- [ ] Payment Brick renderiza com tema dark e cor emerald
+- [ ] Tela `/premium` mostra comparação Free vs Premium com preços
+- [ ] Paywall aparece ao tentar criar 2º álbum
+- [ ] Paywall aparece ao tentar marcar figurinha #326
+- [ ] Badge "Premium" visível no header quando ativo
+- [ ] Hook `usePlanLimits` usado consistentemente
+
+**Status atual:** TODO
+
+**Próxima ação:** P4 — Webhooks e Testes
+
+---
+
+### P4 — Webhooks e Testes de Pagamento
+
+**Objetivo**
+Configurar webhooks no painel do Mercado Pago, testar fluxos completos e validar feature gates.
+
+**Critérios de aceite**
+- [ ] Webhook configurado no painel do MP apontando para produção
+- [ ] Teste sandbox: pagamento lifetime aprovado → usuário vira premium
+- [ ] Teste sandbox: pagamento rejeitado → usuário continua free
+- [ ] Teste sandbox: assinatura mensal criada → cobrança recorrente funciona
+- [ ] Teste: cancelamento de assinatura → downgrade no fim do período
+- [ ] Apple Pay e Google Pay aparecem em dispositivos compatíveis
+- [ ] Feature gates funcionam corretamente (limite de álbuns, figurinhas, membros)
+
+**Status atual:** TODO
+
+**Próxima ação:** *(Sistema de pagamentos concluído)*
+
+---
+
+## 9. Decisões de Pagamentos
+
+| ID | Decisão | Status |
+|----|---------|--------|
+| P1 | Usar Order API para Lifetime (pagamento único) | **CONFIRMADO** |
+| P2 | Usar PreApprovalPlan/PreApproval para Mensal | **CONFIRMADO** |
+| P3 | Free = 1 álbum, 325 figurinhas, 2 membros | **CONFIRMADO** |
+| P4 | Preços: R$4,90/mês e R$30,00 lifetime | **CONFIRMADO** |
+| P5 | Não permitir parcelamento (maxInstallments: 1) | **CONFIRMADO** |
+| P6 | Assinatura mensal só aceita cartão (não Pix/boleto) | **CONFIRMADO** |
+| P7 | Webhook validado via consulta idempotente à API do MP | **CONFIRMADO** |
+| P8 | Campo users.plan_status denormalizado para queries rápidas | **CONFIRMADO** |
+| P9 | Apple Pay / Google Pay automáticos via Payment Brick | **CONFIRMADO** |
+
+---
+
+**Última atualização deste documento:** 2026-04-30
+**Próxima etapa aberta:** **P1 — Schema e Seed de Planos/Pagamentos**

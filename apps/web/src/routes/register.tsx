@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
 import Button from '../components/ui/button'
 import InputField from '../components/ui/input-field'
+import { trackTikTokEvent } from '../lib/tracking'
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -35,7 +36,8 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const { register } = useAuth()
+  const [googleSubmitting, setGoogleSubmitting] = useState(false)
+  const { register, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,11 +46,43 @@ export default function RegisterPage() {
     setSubmitting(true)
     try {
       await register(name, email, password)
+      trackTikTokEvent('Lead', {
+        content_name: 'email_registration',
+        content_type: 'product',
+        content_ids: ['copatracker26'],
+        contents: [
+          {
+            content_id: 'copatracker26',
+            content_type: 'product',
+            content_name: 'email_registration',
+          },
+        ],
+      })
+      trackTikTokEvent('CompleteRegistration', {
+        method: 'email',
+        content_name: 'email_registration',
+      })
       navigate('/')
     } catch (err: any) {
-      setError(err.data?.error || 'Falha no cadastro')
+      setError(err.message || err.data?.error || 'Falha no cadastro')
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  const handleGoogleSignIn = async () => {
+    setError('')
+    setGoogleSubmitting(true)
+    try {
+      trackTikTokEvent('ClickButton', {
+        content_name: 'google_registration',
+        content_type: 'product',
+        content_ids: ['copatracker26'],
+      })
+      await signInWithGoogle()
+    } catch (err: any) {
+      setError(err.message || 'Falha ao entrar com Google')
+      setGoogleSubmitting(false)
     }
   }
 
@@ -121,6 +155,21 @@ export default function RegisterPage() {
             </Button>
           </motion.div>
         </form>
+
+        <motion.div variants={itemVariants} className="space-y-4">
+          <div className="flex items-center gap-3 text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            <span className="h-px flex-1 bg-[var(--border-default)]" />
+            ou
+            <span className="h-px flex-1 bg-[var(--border-default)]" />
+          </div>
+
+          <Button type="button" variant="secondary" size="lg" fullWidth disabled={googleSubmitting} onClick={handleGoogleSignIn}>
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-semibold text-[#1f1f1f]">
+              G
+            </span>
+            {googleSubmitting ? 'Abrindo Google...' : 'Continuar com Google'}
+          </Button>
+        </motion.div>
 
         <motion.p variants={itemVariants} className="text-center text-sm text-[var(--text-muted)]">
           Já tem conta?{' '}

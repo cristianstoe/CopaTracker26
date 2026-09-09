@@ -34,7 +34,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const { login } = useAuth()
+  const [googleSubmitting, setGoogleSubmitting] = useState(false)
+  const { login, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,9 +46,20 @@ export default function LoginPage() {
       await login(email, password)
       navigate('/')
     } catch (err: any) {
-      setError(err.data?.error || 'Falha no login')
+      setError(err.message || err.data?.error || 'Falha no login')
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  const handleGoogleSignIn = async () => {
+    setError('')
+    setGoogleSubmitting(true)
+    try {
+      await signInWithGoogle()
+    } catch (err: any) {
+      setError(err.message || 'Falha ao entrar com Google')
+      setGoogleSubmitting(false)
     }
   }
 
@@ -107,6 +119,21 @@ export default function LoginPage() {
             </Button>
           </motion.div>
         </form>
+
+        <motion.div variants={itemVariants} className="space-y-4">
+          <div className="flex items-center gap-3 text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            <span className="h-px flex-1 bg-[var(--border-default)]" />
+            ou
+            <span className="h-px flex-1 bg-[var(--border-default)]" />
+          </div>
+
+          <Button type="button" variant="secondary" size="lg" fullWidth disabled={googleSubmitting} onClick={handleGoogleSignIn}>
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-sm font-semibold text-[#1f1f1f]">
+              G
+            </span>
+            {googleSubmitting ? 'Abrindo Google...' : 'Continuar com Google'}
+          </Button>
+        </motion.div>
 
         <motion.p variants={itemVariants} className="text-center text-sm text-[var(--text-muted)]">
           Não tem conta?{' '}

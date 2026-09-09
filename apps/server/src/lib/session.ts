@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto'
 import { db } from '../db/index.js'
 import { sessions, users } from '../db/schema.js'
 import { eq } from 'drizzle-orm'
+import { fillMissingGoogleProfileImageForUser } from './profile-image.js'
 
 export const SESSION_COOKIE_NAME = 'ct_session'
 export const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 7 // 7 days
@@ -11,6 +12,7 @@ interface SessionUser {
   id: string
   name: string
   email: string
+  image: string | null
 }
 
 interface CachedSessionUser {
@@ -79,6 +81,7 @@ export async function validateSessionUser(sessionId: string): Promise<SessionUse
       userId: users.id,
       name: users.name,
       email: users.email,
+      image: users.image,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
@@ -97,10 +100,13 @@ export async function validateSessionUser(sessionId: string): Promise<SessionUse
     return null
   }
 
+  const image = await fillMissingGoogleProfileImageForUser(row.userId, row.image)
+
   const user = {
     id: row.userId,
     name: row.name,
     email: row.email,
+    image,
   }
 
   sessionUserCache.set(sessionId, {

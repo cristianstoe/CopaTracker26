@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { albumApi } from '../../lib/api'
+import { albumApi, getApiErrorMessage } from '../../lib/api'
 import Button from '../../components/ui/button'
 import InputField from '../../components/ui/input-field'
 import PageHeader from '../../components/ui/page-header'
@@ -19,8 +19,8 @@ export default function JoinAlbumPage() {
     try {
       await albumApi.join(inviteCode.trim().toUpperCase())
       navigate('/')
-    } catch (err: any) {
-      setError(err.data?.error || 'Erro ao entrar no álbum')
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Erro ao entrar no álbum'))
     } finally {
       setSubmitting(false)
     }

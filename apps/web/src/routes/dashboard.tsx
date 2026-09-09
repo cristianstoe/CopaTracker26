@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-import { dashboardApi } from '../lib/api'
+import { dashboardApi, getApiErrorMessage } from '../lib/api'
 import { useAlbumStickers } from '../lib/album-store'
 import { getTopCollectedSections } from '../lib/section-helpers'
 import ProgressBar from '../components/ui/progress-bar'
 import Confetti from '../components/animations/confetti'
 import Toast from '../components/ui/toast'
 import { DashboardSkeleton } from '../components/skeletons'
+import UserMenu from '../components/ui/user-menu'
 
 /* ─── Stitch tokens (exact from design system) ─── */
 const C = {
@@ -60,8 +61,9 @@ export default function DashboardPage() {
   const { id } = useParams<{ id: string }>()
   const albumId = Number(id)
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const {
+    stickers: allStickers,
     stats: storeStats,
     sections: storeSections,
     loaded: storeLoaded,
@@ -118,8 +120,8 @@ export default function DashboardPage() {
       }
       showToast('Figurinha adicionada!')
       setSearchCode('')
-    } catch (err: any) {
-      showToast(err.data?.error || 'Erro ao adicionar figurinha', 'error')
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Erro ao adicionar figurinha'), 'error')
     } finally {
       setAdding(false)
     }
@@ -134,7 +136,14 @@ export default function DashboardPage() {
   const stats = storeLoaded ? storeStats : data?.stats
   const loading = loadingDashboard && !storeLoaded
 
-  const userInitials = user?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || '?'
+  /* Extras Coca-Cola count */
+  const cocaCount = useMemo(() => {
+    return allStickers.filter(
+      (s) =>
+        (s.section === 'Coca-Cola' || /^CC\d+$/i.test(s.code)) &&
+        s.quantity > 0
+    ).length
+  }, [allStickers])
 
   if (!user) {
     return (
@@ -199,13 +208,15 @@ export default function DashboardPage() {
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                   </svg>
                 </button>
-                {/* Avatar */}
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold"
-                  style={{ backgroundColor: C.surfaceHigh, border: `1px solid ${C.glassBorder}`, color: C.onSurfaceVar }}
-                >
-                  {userInitials}
-                </div>
+                {/* User Menu */}
+                <UserMenu
+                  name={user.name}
+                  image={user.image}
+                  isAdmin={user.isAdmin}
+                  onLogout={() => logout().then(() => navigate('/login'))}
+                  avatarClassName="w-8 h-8 text-[10px] font-bold"
+                  avatarStyle={{ backgroundColor: C.surfaceHigh, border: `1px solid ${C.glassBorder}`, color: C.onSurfaceVar }}
+                />
               </div>
             </motion.div>
 
@@ -304,7 +315,7 @@ export default function DashboardPage() {
                 />
                 <span className="text-[10px] font-bold uppercase tracking-[0.1em] relative" style={{ color: C.onSurfaceVar }}>Extras Coca-Cola</span>
                 <span className="text-xl font-bold leading-none relative" style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.tertiaryContainer }}>
-                  12
+                  {cocaCount}
                 </span>
               </div>
             </motion.div>

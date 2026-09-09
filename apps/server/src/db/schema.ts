@@ -2,13 +2,14 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   serial,
   text,
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
-import { relations } from 'drizzle-orm'
+import { relations, sql } from 'drizzle-orm'
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -27,6 +28,10 @@ export const users = pgTable('user', {
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
   passwordHash: text('password_hash'),
+  planStatus: text('plan_status', { enum: ['free', 'premium'] }).notNull().default('free'),
+  planExpiresAt: timestamp('plan_expires_at', { withTimezone: true }),
+  subscriptionId: integer('subscription_id'),
+  lastActiveAt: timestamp('last_active_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
@@ -78,6 +83,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   albums: many(albumMembers),
   sessions: many(sessions),
   accounts: many(accounts),
+  subscriptions: many(subscriptions),
+  payments: many(payments),
 }))
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
@@ -86,6 +93,94 @@ export const sessionsRelations = relations(sessions, ({ one }) => ({
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
   user: one(users, { fields: [accounts.userId], references: [users.id] }),
+}))
+
+// ───────────────────────────────────────────────
+// Plans, subscriptions and payments
+// ───────────────────────────────────────────────
+export const planSlugEnum = ['free', 'premium_monthly', 'premium_lifetime'] as const
+export const planIntervalEnum = ['one_time', 'month', 'year'] as const
+export const subscriptionStatusEnum = ['pending', 'active', 'cancelled', 'past_due', 'expired'] as const
+export const paymentStatusEnum = ['pending', 'approved', 'rejected', 'refunded', 'cancelled'] as const
+
+export const plans = pgTable('plans', {
+  id: serial('id').primaryKey(),
+  slug: text('slug', { enum: planSlugEnum }).notNull().unique(),
+  name: text('name').notNull(),
+  priceCents: integer('price_cents'),
+  interval: text('interval', { enum: planIntervalEnum }).notNull(),
+  description: text('description'),
+  features: jsonb('features').$type<Record<string, unknown>>().notNull().default({}),
+  mpPlanId: text('mp_plan_id'),
+  isActive: boolean('is_active').notNull().default(true),
+  ...timestamps,
+})
+
+export const plansRelations = relations(plans, ({ many }) => ({
+  subscriptions: many(subscriptions),
+  payments: many(payments),
+}))
+
+export const subscriptions = pgTable('subscriptions', {
+  id: serial('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  planId: integer('plan_id').notNull().references(() => plans.id),
+  mpPreapprovalId: text('mp_preapproval_id'),
+  mpPlanId: text('mp_plan_id'),
+  status: text('status', { enum: subscriptionStatusEnum }).notNull().default('pending'),
+  currentPeriodStart: timestamp('current_period_start', { withTimezone: true }),
+  currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+  cancelReason: text('cancel_reason'),
+  ...timestamps,
+}, (table) => ({
+  userIdIdx: index('subscriptions_user_id_idx').on(table.userId),
+  statusIdx: index('subscriptions_status_idx').on(table.status),
+  activeUserIdx: uniqueIndex('subscriptions_active_user_idx').on(table.userId).where(sql`${table.status} = 'active'`),
+  mpPreapprovalIdx: index('subscriptions_mp_preapproval_id_idx').on(table.mpPreapprovalId),
+}))
+
+export const subscriptionsRelations = relations(subscriptions, ({ one, many }) => ({
+  user: one(users, { fields: [subscriptions.userId], references: [users.id] }),
+  plan: one(plans, { fields: [subscriptions.planId], references: [plans.id] }),
+  payments: many(payments),
+}))
+
+export const payments = pgTable('payments', {
+  id: serial('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  subscriptionId: integer('subscription_id').references(() => subscriptions.id),
+  planId: integer('plan_id').notNull().references(() => plans.id),
+  mpPaymentId: text('mp_payment_id'),
+  mpOrderId: text('mp_order_id'),
+  mpPreapprovalId: text('mp_preapproval_id'),
+  mpExternalReference: text('mp_external_reference').notNull(),
+  idempotencyKey: text('idempotency_key').notNull().unique(),
+  amountCents: integer('amount_cents').notNull(),
+  currency: text('currency').notNull().default('BRL'),
+  status: text('status', { enum: paymentStatusEnum }).notNull().default('pending'),
+  paymentMethod: text('payment_method'),
+  paymentMethodId: text('payment_method_id'),
+  installments: integer('installments').notNull().default(1),
+  rawMpResponse: jsonb('raw_mp_response').$type<Record<string, unknown>>(),
+  processedAt: timestamp('processed_at', { withTimezone: true }),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  refundedAt: timestamp('refunded_at', { withTimezone: true }),
+  ...timestamps,
+}, (table) => ({
+  userIdIdx: index('payments_user_id_idx').on(table.userId),
+  mpPaymentIdIdx: index('payments_mp_payment_id_idx').on(table.mpPaymentId),
+  mpOrderIdIdx: index('payments_mp_order_id_idx').on(table.mpOrderId),
+  mpPreapprovalIdIdx: index('payments_mp_preapproval_id_idx').on(table.mpPreapprovalId),
+  externalRefIdx: index('payments_external_ref_idx').on(table.mpExternalReference),
+  statusIdx: index('payments_status_idx').on(table.status),
+}))
+
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  user: one(users, { fields: [payments.userId], references: [users.id] }),
+  subscription: one(subscriptions, { fields: [payments.subscriptionId], references: [subscriptions.id] }),
+  plan: one(plans, { fields: [payments.planId], references: [plans.id] }),
 }))
 
 // ───────────────────────────────────────────────
@@ -150,6 +245,7 @@ export const albums = pgTable('albums', {
   name: text('name').notNull(),
   inviteCode: text('invite_code').notNull().unique(),
   isPublic: boolean('is_public').notNull().default(false),
+  isLimited: boolean('is_limited').notNull().default(false),
   ...timestamps,
 }, (table) => ({
   collectionIdIdx: index('albums_collection_id_idx').on(table.collectionId),

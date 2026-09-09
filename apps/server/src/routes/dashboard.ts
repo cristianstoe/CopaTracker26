@@ -36,7 +36,10 @@ export async function dashboardRoutes(app: FastifyInstance) {
         })
         .from(albumStickers)
         .innerJoin(stickers, eq(stickers.id, albumStickers.stickerId))
-        .where(eq(albumStickers.albumId, albumId))
+        .where(and(
+          eq(albumStickers.albumId, albumId),
+          eq(stickers.collectionScope, 'MAIN_ALBUM')
+        ))
         .groupBy(stickers.section)
         .orderBy(
           sql`count(case when ${albumStickers.quantity} >= 1 then 1 end) desc`,

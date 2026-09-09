@@ -1,0 +1,92 @@
+function CopaTrackerWeeklyArt() {
+  const ART = {"22306fe2-10a1-4e04-a4ca-a3e077fe82be":{"kind":"post","id":"semana-01-post-01","title":"Seu app te deixa na mão?","type":"pain-card","objective":"Apresentar a dor de depender de app limitado, print e memória.","headline":"Seu app preferido está te deixando na mão?","subheadline":"Com esse tanto de figurinha, ninguém merece caçar informação perdida no grupo.","bullets":["faltantes espalhadas","repetidas esquecidas","trocas que somem"],"cta":"Crie seu grupo em copatracker.app","caption":"Com esse tanto de figurinha, controlar tudo no improviso vira bagunça rápido. O CopaTracker ajuda seu grupo a acompanhar faltantes, repetidas e trocas em um álbum compartilhado.\n\nCrie seu grupo em copatracker.app\n\n#CopaTracker #Figurinhas #ÁlbumDaCopa #Copa2026 #TrocaDeFigurinhas #Colecionadores"},"b64fa226-5c6d-4a4e-aee3-187795da2424":{"kind":"post","id":"semana-01-post-02","title":"Print não é sistema","type":"meme-card","objective":"Transformar a dor do print em uma mensagem leve e compartilhável.","headline":"Print não é sistema.","subheadline":"É só uma foto da bagunça antes dela piorar.","bullets":["ninguém atualiza","alguém manda outro print","todo mundo se perde"],"cta":"Organize no CopaTracker","caption":"Print ajuda por cinco minutos. Depois chegam novas figurinhas, novas repetidas e mais mensagens no grupo. No CopaTracker, o álbum fica compartilhado e atualizado para todo mundo.\n\nOrganize no CopaTracker: copatracker.app\n\n#CopaTracker #Figurinhas #ÁlbumCompartilhado #Copa2026"},"dd8ca105-4701-4573-bbff-161ab7e0228b":{"kind":"post","id":"semana-01-post-03","title":"Planilha desatualizada","type":"comparison-card","objective":"Comparar planilha parada com controle vivo em grupo.","headline":"A planilha está atualizada?","subheadline":"Se a resposta demorou, você já sabe.","bullets":["planilha: depende de alguém lembrar","CopaTracker: grupo acompanha junto"],"cta":"Use o app multiplataforma","caption":"Planilha funciona até alguém esquecer de atualizar. Para grupo que coleciona junto, o melhor é todo mundo ver faltantes, repetidas e progresso no mesmo lugar.\n\nUse o CopaTracker: copatracker.app\n\n#CopaTracker #Planilha #Figurinhas #Colecionadores"},"26f31f80-dadf-4d59-a3e8-cb04fb4725df":{"kind":"post","id":"semana-01-post-04","title":"Quem tem a 187?","type":"pain-card","objective":"Usar uma frase real de grupo para mostrar oportunidade de troca.","headline":"Quem tem a 187?","subheadline":"Se o grupo precisa perguntar de novo, a lista já ficou para trás.","bullets":["faltantes do grupo","repetidas por pessoa","trocas mais fáceis"],"cta":"Crie seu grupo no CopaTracker","caption":"A pergunta clássica do grupo: quem tem a 187? Com o CopaTracker, fica mais fácil ver faltantes e repetidas de cada pessoa para encontrar oportunidades de troca.\n\nCrie seu grupo em copatracker.app\n\n#CopaTracker #QuemTemA187 #Figurinhas #TrocaDeFigurinhas"},"e8c42fb4-0d91-427d-90a7-3aa2c627b087":{"kind":"post","id":"semana-01-post-05","title":"WhatsApp virou bagunça","type":"pain-card","objective":"Mostrar que chat não substitui controle compartilhado.","headline":"Seu WhatsApp virou central de figurinha perdida?","subheadline":"Mensagem sobe, print some e a troca fica para depois.","bullets":["chat cheio","lista perdida","troca esquecida"],"cta":"Leve o controle para o CopaTracker","caption":"Grupo de figurinha no WhatsApp é ótimo para combinar troca. Para controlar álbum, faltantes e repetidas, o CopaTracker deixa tudo mais claro.\n\nLeve o controle para copatracker.app\n\n#CopaTracker #WhatsApp #Figurinhas #ÁlbumDaCopa"},"c80eba7b-a796-463e-9d27-abcb0e0c07c8":{"kind":"post","id":"semana-01-post-06","title":"Álbum compartilhado","type":"feature-card","objective":"Explicar o diferencial central do produto.","headline":"Um álbum compartilhado para o grupo todo.","subheadline":"Amigos, família, escola, faculdade ou trabalho: todo mundo acompanha junto.","bullets":["faltantes","repetidas","progresso","trocas"],"cta":"Comece em copatracker.app","caption":"Colecionar em grupo fica melhor quando todo mundo acompanha o mesmo álbum. O CopaTracker junta faltantes, repetidas, progresso e trocas em um controle compartilhado.\n\nComece em copatracker.app\n\n#CopaTracker #ÁlbumCompartilhado #Figurinhas #Copa2026"},"8146c183-7938-4555-a394-bb10765143b9":{"kind":"post","id":"semana-01-post-07","title":"Multiplataforma","type":"cta-card","objective":"Reforçar acesso multiplataforma e chamada direta.","headline":"Use o melhor app multiplataforma para o seu álbum.","subheadline":"Controle figurinhas em grupo sem depender de print, planilha ou memória.","bullets":["celular","tablet","computador"],"cta":"Crie seu grupo em copatracker.app","caption":"Seu grupo coleciona em lugares diferentes. O controle também precisa acompanhar. Use o CopaTracker para organizar o álbum em grupo de forma simples e multiplataforma.\n\nCrie seu grupo em copatracker.app\n\n#CopaTracker #Multiplataforma #Figurinhas #ÁlbumDaCopa"},"b0ff5df3-0a06-4c2e-b496-2c7f67ae12e6":{"kind":"post","id":"semana-01-post-08","title":"Família e amigos","type":"feature-card","objective":"Humanizar o uso com família e amigos colecionando juntos.","headline":"Quando a família inteira coleciona, a lista precisa acompanhar.","subheadline":"Chega de perguntar no almoço, no grupo e no print antigo.","bullets":["todo mundo vê","todo mundo atualiza","todo mundo troca melhor"],"cta":"Monte seu grupo no CopaTracker","caption":"Família e amigos colecionando juntos é bom demais. Só não precisa virar confusão. No CopaTracker, o grupo acompanha o álbum compartilhado e troca melhor.\n\nMonte seu grupo em copatracker.app\n\n#CopaTracker #Família #Amigos #Figurinhas #Copa2026"},"f6abcbc3-9a8c-4955-8b3e-35d1dd4ec339":{"kind":"carousel","id":"semana-01-carousel-01","title":"Seu app está deixando seu grupo na mão?","objective":"Conduzir da dor do controle falho para o uso do CopaTracker.","slides":[{"headline":"Seu app está deixando seu grupo na mão?","body":"Com esse tanto de figurinha, improviso não dá conta.","tag":"slide 1/5"},{"headline":"O problema não é colecionar em grupo.","body":"O problema é tentar controlar tudo por print, chat e planilha esquecida.","tag":"slide 2/5"},{"headline":"A bagunça aparece rápido.","body":"Faltante muda. Repetida troca de dono. Alguém esquece de avisar.","tag":"slide 3/5"},{"headline":"No CopaTracker, o grupo acompanha junto.","body":"Faltantes, repetidas, progresso e oportunidades de troca no mesmo lugar.","tag":"slide 4/5"},{"headline":"Use o melhor app multiplataforma para o seu álbum.","body":"Crie seu grupo em copatracker.app","tag":"slide 5/5"}],"caption":"Seu app está deixando o grupo na mão? Para álbum da Copa 2026, controlar por print, chat e planilha vira confusão rápido. O CopaTracker ajuda seu grupo a acompanhar faltantes, repetidas, progresso e trocas no mesmo lugar.\n\nCrie seu grupo em copatracker.app\n\n#CopaTracker #Figurinhas #ÁlbumDaCopa #Copa2026 #TrocaDeFigurinhas"},"480bcd1a-d9dc-4324-886f-03b5fe56412f":{"kind":"carousel","id":"semana-01-carousel-02","title":"Do print ao álbum compartilhado","objective":"Mostrar a mudança de comportamento do grupo ao usar CopaTracker.","slides":[{"headline":"Antes: print no grupo.","body":"Alguém manda uma lista. Três minutos depois, já mudou.","tag":"slide 1/5"},{"headline":"Depois: álbum compartilhado.","body":"O grupo acompanha faltantes e repetidas em um só lugar.","tag":"slide 2/5"},{"headline":"Antes: quem tem a 187?","body":"A pergunta volta porque ninguém sabe quem tem o quê.","tag":"slide 3/5"},{"headline":"Depois: troca mais fácil.","body":"Cada pessoa vê o que falta, o que sobra e onde pode trocar.","tag":"slide 4/5"},{"headline":"Chega de controlar figurinha no susto.","body":"Monte seu grupo no CopaTracker: copatracker.app","tag":"slide 5/5"}],"caption":"Antes era print, pergunta repetida e lista perdida. Com o CopaTracker, seu grupo acompanha o álbum compartilhado, encontra faltantes e organiza repetidas para trocar melhor.\n\nMonte seu grupo em copatracker.app\n\n#CopaTracker #ÁlbumCompartilhado #Figurinhas #Colecionadores #Copa2026"}};
+  const fallbackId = '22306fe2-10a1-4e04-a4ca-a3e077fe82be';
+  const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(Boolean) : [];
+  const postId = pathParts[pathParts.length - 1] || fallbackId;
+  const slide = typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('slide') || 0) : 0;
+  const data = ART[postId] || ART[fallbackId];
+  const isCarousel = data.kind === 'carousel';
+  const content = isCarousel ? data.slides[Math.max(0, Math.min(slide, data.slides.length - 1))] : data;
+  const palette = [
+    { accent: '#10b981', accent2: '#3b82f6', warm: '#f59e0b', danger: '#ef4444' },
+    { accent: '#34d399', accent2: '#60a5fa', warm: '#fbbf24', danger: '#f87171' },
+    { accent: '#22c55e', accent2: '#38bdf8', warm: '#f97316', danger: '#fb7185' }
+  ][slide % 3];
+  const bullets = isCarousel ? [] : (data.bullets || []);
+  const type = data.type || 'carousel';
+  const badge = isCarousel ? content.tag : type.replace('-card', '');
+
+  const styles = {
+    root: { width:'100%', height:'100%', position:'relative', overflow:'hidden', boxSizing:'border-box', padding:72, background:'#080a09', color:'#f6f7f5', fontFamily:'Manrope, Inter, system-ui, sans-serif' },
+    grid: { position:'absolute', inset:0, opacity:.12, backgroundImage:'linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px)', backgroundSize:'64px 64px' },
+    brand: { position:'relative', zIndex:2, display:'flex', alignItems:'center', gap:14 },
+    mark: { width:44, height:44, borderRadius:13, background:palette.accent, color:'#07100c', display:'grid', placeItems:'center', fontWeight:900, fontSize:23 },
+    brandText: { fontSize:30, fontWeight:850, letterSpacing:0 },
+    badge: { marginTop:78, position:'relative', zIndex:2, display:'inline-flex', border:'1px solid rgba(255,255,255,.12)', borderRadius:999, padding:'12px 18px', background:'rgba(255,255,255,.06)', color:'#d5ddd8', fontSize:18, fontWeight:800, textTransform:'uppercase', letterSpacing:1.2 },
+    headline: { position:'relative', zIndex:2, margin:'30px 0 0', maxWidth:850, fontSize:isCarousel ? 76 : 72, lineHeight:.98, letterSpacing:0, fontWeight:900 },
+    body: { position:'relative', zIndex:2, margin:'30px 0 0', maxWidth:760, fontSize:isCarousel ? 34 : 29, lineHeight:1.22, color:'#b8c0bb', fontWeight:560 },
+    footer: { position:'absolute', zIndex:2, left:72, right:72, bottom:64, display:'flex', alignItems:'end', justifyContent:'space-between', gap:24 },
+    cta: { background:palette.accent, color:'#06100c', borderRadius:999, padding:'20px 28px', fontSize:24, lineHeight:1, fontWeight:900, boxShadow:'0 20px 55px rgba(16,185,129,.24)' }
+  };
+
+  const comparison = type === 'comparison-card';
+  const meme = type === 'meme-card';
+
+  return (
+    <div style={styles.root}>
+      <div style={{ position:'absolute', inset:0, background:'radial-gradient(circle at 82% 12%, ' + palette.accent + '33, transparent 30%), radial-gradient(circle at 12% 88%, ' + palette.accent2 + '25, transparent 34%)' }} />
+      <div style={styles.grid} />
+      <div style={{ position:'absolute', left:54, top:54, right:54, bottom:54, border:'1px solid rgba(255,255,255,.08)', borderRadius:36 }} />
+      <div style={{ position:'absolute', width:230, height:320, right:70, top:128, borderRadius:26, transform:'rotate(8deg)', background:'linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.03))', border:'1px solid rgba(255,255,255,.12)' }} />
+      <div style={{ position:'absolute', width:180, height:250, right:170, top:250, borderRadius:22, transform:'rotate(-10deg)', background:'linear-gradient(160deg, rgba(16,185,129,.30), rgba(255,255,255,.04))', border:'1px solid rgba(255,255,255,.12)' }} />
+
+      <div style={styles.brand}>
+        <div style={styles.mark}>C</div>
+        <div style={styles.brandText}>CopaTracker</div>
+      </div>
+
+      <div style={styles.badge}>{badge}</div>
+      <h1 style={styles.headline}>{content.headline}</h1>
+      <p style={styles.body}>{isCarousel ? content.body : data.subheadline}</p>
+
+      {!isCarousel && !comparison && (
+        <div style={{ position:'relative', zIndex:2, marginTop:48, display:'grid', gap:16, maxWidth:780 }}>
+          {bullets.map((item, idx) => (
+            <div key={item} style={{ display:'flex', alignItems:'center', gap:18, padding:'21px 24px', borderRadius:22, background:'rgba(20,22,21,.86)', border:'1px solid rgba(255,255,255,.10)', boxShadow:'0 16px 48px rgba(0,0,0,.26)' }}>
+              <div style={{ width:34, height:34, borderRadius:999, display:'grid', placeItems:'center', background: idx % 2 ? palette.accent2 + '22' : palette.warm + '22', color: idx % 2 ? palette.accent2 : palette.warm, border:'1px solid rgba(255,255,255,.15)', fontWeight:950 }}>{idx + 1}</div>
+              <div style={{ fontSize:31, lineHeight:1.08, fontWeight:820 }}>{item}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {comparison && (
+        <div style={{ position:'relative', zIndex:2, marginTop:50, display:'grid', gridTemplateColumns:'1fr 1fr', gap:18 }}>
+          <div style={{ padding:28, minHeight:260, borderRadius:28, background:'rgba(239,68,68,.12)', border:'1px solid rgba(239,68,68,.30)' }}>
+            <div style={{ color:'#fca5a5', fontSize:22, fontWeight:900, marginBottom:22 }}>ANTES</div>
+            <div style={{ fontSize:31, lineHeight:1.13, fontWeight:850 }}>{bullets[0]}</div>
+          </div>
+          <div style={{ padding:28, minHeight:260, borderRadius:28, background:'rgba(16,185,129,.14)', border:'1px solid rgba(16,185,129,.35)' }}>
+            <div style={{ color:palette.accent, fontSize:22, fontWeight:900, marginBottom:22 }}>COM COPATRACKER</div>
+            <div style={{ fontSize:31, lineHeight:1.13, fontWeight:850 }}>{bullets[1]}</div>
+          </div>
+        </div>
+      )}
+
+      {meme && (
+        <div style={{ position:'absolute', zIndex:1, right:86, bottom:196, color:'rgba(255,255,255,.08)', fontSize:170, fontWeight:950, transform:'rotate(-8deg)' }}>PRINT</div>
+      )}
+
+      {isCarousel && (
+        <div style={{ position:'absolute', zIndex:2, left:72, right:72, bottom:186, height:12, borderRadius:999, background:'rgba(255,255,255,.10)', overflow:'hidden' }}>
+          <div style={{ width: ((slide + 1) * 20) + '%', height:'100%', borderRadius:999, background:palette.accent }} />
+        </div>
+      )}
+
+      <div style={styles.footer}>
+        <div style={{ maxWidth:430, color:'#aeb7b2', fontSize:24, lineHeight:1.16, fontWeight:750 }}>CopaTracker — álbum compartilhado para grupos</div>
+        <div style={styles.cta}>{isCarousel && slide === 4 ? 'copatracker.app' : (data.cta || 'Crie seu grupo em copatracker.app')}</div>
+      </div>
+    </div>
+  );
+}

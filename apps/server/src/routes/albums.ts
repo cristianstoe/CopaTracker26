@@ -1,11 +1,12 @@
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { db } from '../db/index.js'
-import { albums, albumMembers, collections, users, albumStickers } from '../db/schema.js'
-import { eq, and, sql } from 'drizzle-orm'
+import { albums, albumMembers, collections, users, albumStickers, subscriptions } from '../db/schema.js'
+import { eq, and, sql, count } from 'drizzle-orm'
 import { requireAuth } from '../plugins/auth.js'
 import { generateInviteCode, requireAlbumMember, requireAlbumAdmin } from '../lib/albums.js'
 import { initializeAlbumStickers, recordAlbumEvent } from '../lib/stickers.js'
+import { isUserPremium } from '../lib/payments.js'
 
 const createAlbumSchema = z.object({
   name: z.string().min(1).max(100),
@@ -29,6 +30,24 @@ export async function albumRoutes(fastify: FastifyInstance) {
     const { name, collectionId } = body.data
     const userId = request.user!.id
 
+    // ── Paywall: Free users can only create 1 album ──
+    const [userRow] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
+    if (userRow && !isUserPremium(userRow.planStatus, userRow.planExpiresAt)) {
+      const [albumCount] = await db
+        .select({ count: count() })
+        .from(albumMembers)
+        .where(and(eq(albumMembers.userId, userId), eq(albumMembers.role, 'owner')))
+      const ownedAlbums = Number(albumCount?.count || 0)
+      if (ownedAlbums >= 1) {
+        return reply.status(403).send({
+          error: 'premium_required',
+          limit: 'max_albums',
+          message: 'O plano Gratuito permite apenas 1 álbum. Assine Premium para criar álbuns ilimitados.',
+          upgradeUrl: '/premium',
+        })
+      }
+    }
+
     // If no collectionId provided, try to use the first/default collection
     let targetCollectionId = collectionId
     if (!targetCollectionId) {
@@ -41,12 +60,15 @@ export async function albumRoutes(fastify: FastifyInstance) {
 
     const inviteCode = generateInviteCode()
 
+    const isLimited = userRow ? !isUserPremium(userRow.planStatus, userRow.planExpiresAt) : false
+
     const [album] = await db
       .insert(albums)
       .values({
         name,
         collectionId: targetCollectionId,
         inviteCode,
+        isLimited,
       })
       .returning()
 
@@ -56,8 +78,8 @@ export async function albumRoutes(fastify: FastifyInstance) {
       role: 'owner',
     })
 
-    // Initialize album_stickers with quantity=0 for all MAIN_ALBUM stickers
-    await initializeAlbumStickers(album.id)
+    // Initialize album_stickers with quantity=0 for main album and trackable extras.
+    await initializeAlbumStickers(album.id, targetCollectionId)
 
     await recordAlbumEvent(album.id, userId, 'album_created', { name })
 
@@ -78,9 +100,9 @@ export async function albumRoutes(fastify: FastifyInstance) {
         createdAt: albums.createdAt,
         updatedAt: albums.updatedAt,
         role: albumMembers.role,
-        obtained: sql<number>`count(case when ${albumStickers.quantity} >= 1 then 1 end)::int`,
-        totalMain: sql<number>`count(${albumStickers.id})::int`,
-        duplicates: sql<number>`coalesce(sum(case when ${albumStickers.quantity} >= 2 then ${albumStickers.quantity} - 1 else 0 end), 0)::int`,
+        obtained: sql<number>`count(case when ${albumStickers.quantity} >= 1 and ${albumStickers.stickerId} in (select id from stickers where collection_scope = 'MAIN_ALBUM') then 1 end)::int`,
+        totalMain: sql<number>`count(case when ${albumStickers.stickerId} in (select id from stickers where collection_scope = 'MAIN_ALBUM') then 1 end)::int`,
+        duplicates: sql<number>`coalesce(sum(case when ${albumStickers.quantity} >= 2 and ${albumStickers.stickerId} in (select id from stickers where collection_scope = 'MAIN_ALBUM') then ${albumStickers.quantity} - 1 else 0 end), 0)::int`,
       })
       .from(albumMembers)
       .innerJoin(albums, eq(albums.id, albumMembers.albumId))
@@ -186,6 +208,24 @@ export async function albumRoutes(fastify: FastifyInstance) {
     const admin = await requireAlbumAdmin(request, reply, albumId)
     if (!admin) return
 
+    // ── Paywall: limited albums can have max 2 members ──
+    const [album] = await db.select().from(albums).where(eq(albums.id, albumId)).limit(1)
+    if (album?.isLimited) {
+      const [memberCount] = await db
+        .select({ count: count() })
+        .from(albumMembers)
+        .where(eq(albumMembers.albumId, albumId))
+      const totalMembers = Number(memberCount?.count || 0)
+      if (totalMembers >= 2) {
+        return reply.status(403).send({
+          error: 'premium_required',
+          limit: 'max_members',
+          message: 'Este álbum gratuito já atingiu o limite de 2 membros.',
+          upgradeUrl: '/premium',
+        })
+      }
+    }
+
     const newCode = generateInviteCode()
     await db
       .update(albums)
@@ -228,6 +268,23 @@ export async function albumRoutes(fastify: FastifyInstance) {
       return reply.status(409).send({ error: 'Already a member of this album' })
     }
 
+    // ── Paywall: limited albums can have max 2 members ──
+    if (album.isLimited) {
+      const [memberCount] = await db
+        .select({ count: count() })
+        .from(albumMembers)
+        .where(eq(albumMembers.albumId, album.id))
+      const totalMembers = Number(memberCount?.count || 0)
+      if (totalMembers >= 2) {
+        return reply.status(403).send({
+          error: 'premium_required',
+          limit: 'max_members',
+          message: 'Este álbum gratuito já atingiu o limite de 2 membros.',
+          upgradeUrl: '/premium',
+        })
+      }
+    }
+
     await db.insert(albumMembers).values({
       albumId: album.id,
       userId,
@@ -256,6 +313,7 @@ export async function albumRoutes(fastify: FastifyInstance) {
         userId: users.id,
         userName: users.name,
         userEmail: users.email,
+        userImage: users.image,
       })
       .from(albumMembers)
       .innerJoin(users, eq(albumMembers.userId, users.id))

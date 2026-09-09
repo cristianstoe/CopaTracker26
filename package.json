@@ -15,6 +15,8 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
+    "db:check-schema": "tsx scripts/check-deploy-schema.ts",
+    "db:repair:payments": "tsx scripts/repair-payment-schema.ts",
     "db:migrate:sqlite": "tsx scripts/migrate-sqlite-to-postgres.ts",
     "deploy": "bash scripts/deploy.sh",
     "backup": "npx tsx scripts/backup.ts"
@@ -29,6 +31,8 @@
   "dependencies": {
     "@fontsource/geist": "^5.2.8",
     "@fontsource/geist-mono": "^5.2.7",
-    "@phosphor-icons/react": "^2.1.10"
+    "@nodewave-io/redesign": "^0.3.2",
+    "@phosphor-icons/react": "^2.1.10",
+    "pdf-lib": "^1.17.1"
   }
 }

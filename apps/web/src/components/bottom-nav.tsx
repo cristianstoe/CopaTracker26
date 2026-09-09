@@ -85,7 +85,13 @@ export default function BottomNav({ albumId }: BottomNavProps) {
           return (
             <motion.button
               key={tab.path}
-              onClick={() => navigate(`/albums/${albumId}${tab.path}`)}
+              onClick={() => {
+                if (isActive) {
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                } else {
+                  navigate(`/albums/${albumId}${tab.path}`)
+                }
+              }}
               whileTap={{ scale: 0.9 }}
               className={[
                 'flex-1 flex flex-col items-center py-2.5 gap-1 transition-colors',

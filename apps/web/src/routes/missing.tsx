@@ -1,13 +1,15 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
+import { getApiErrorMessage } from '../lib/api'
 import { getFlagSrc } from '../lib/flags'
-import { formatMissingList, copyToClipboard } from '../lib/export'
+import { formatMissingList, copyToClipboard, type CopyMode } from '../lib/export'
 import { filterAlbumStickers, useAlbumStickers, type AlbumSticker } from '../lib/album-store'
-import StickerDetailModal from '../components/ui/sticker-detail-modal'
 import Toast from '../components/ui/toast'
 import { StatsPageSkeleton } from '../components/skeletons'
+import { haptic } from '../lib/haptic'
+import UserMenu from '../components/ui/user-menu'
 
 /* ─── Stitch tokens ─── */
 const C = {
@@ -29,6 +31,21 @@ const C = {
 type Sticker = AlbumSticker
 
 type FilterKey = 'all' | 'teams' | 'specials' | 'coca'
+
+/* Lock / Unlock icons */
+function LockIcon({ locked, className }: { locked: boolean; className?: string }) {
+  return locked ? (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  ) : (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+    </svg>
+  )
+}
 
 const filters: { key: FilterKey; label: string }[] = [
   { key: 'all', label: 'Todos' },
@@ -92,7 +109,7 @@ export default function MissingPage() {
   const { id } = useParams<{ id: string }>()
   const albumId = Number(id)
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const {
     album,
     stickers: allStickers,
@@ -105,13 +122,8 @@ export default function MissingPage() {
   const deferredSearch = useDeferredValue(search)
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all')
   const [toast, setToast] = useState('')
-  const [selectedSticker, setSelectedSticker] = useState<Sticker | null>(null)
-
-  useEffect(() => {
-    if (!selectedSticker) return
-    const updated = allStickers.find((sticker) => sticker.id === selectedSticker.id)
-    setSelectedSticker(updated && updated.quantity === 0 ? updated : null)
-  }, [allStickers, selectedSticker])
+  const [isLocked, setIsLocked] = useState(false)
+  const [copyMenuOpen, setCopyMenuOpen] = useState(false)
 
   /* Filtrar stickers */
   const filteredStickers = useMemo(() => {
@@ -126,26 +138,35 @@ export default function MissingPage() {
   const grouped = useMemo(() => groupStickers(filteredStickers), [filteredStickers])
 
   const handleIncrement = async (stickerId: number) => {
+    if (isLocked) return
     if (pendingIds.has(stickerId)) return
     try {
       await increment(stickerId)
+      haptic('light')
       setToast('Figurinha adicionada!')
       setTimeout(() => setToast(''), 1500)
     } catch (err) {
       console.error('Erro ao incrementar:', err)
-      setToast('Erro ao adicionar figurinha')
+      setToast(getApiErrorMessage(err, 'Erro ao adicionar figurinha'))
       setTimeout(() => setToast(''), 2000)
     }
   }
 
-  const handleCopy = async () => {
-    const text = formatMissingList(album?.name || 'Álbum', filteredStickers)
+  const handleCopy = async (mode: CopyMode) => {
+    const stickers = filteredStickers.map((s) => ({
+      code: s.code,
+      title: s.title,
+      section: s.section,
+      type: s.type,
+      isPromo: s.isPromo,
+      sortOrder: s.sortOrder,
+    }))
+    const text = formatMissingList(album?.name || 'Álbum', user?.name || 'Eu', stickers, mode)
     const ok = await copyToClipboard(text)
     setToast(ok ? 'Lista copiada!' : 'Erro ao copiar')
     setTimeout(() => setToast(''), 2000)
+    setCopyMenuOpen(false)
   }
-
-  const userInitials = user?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || '?'
 
   if (!user) {
     return (
@@ -188,12 +209,14 @@ export default function MissingPage() {
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                   </svg>
                 </button>
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold"
-                  style={{ backgroundColor: C.surfaceHigh, border: `1px solid ${C.glassBorder}`, color: C.onSurfaceVar }}
-                >
-                  {userInitials}
-                </div>
+                <UserMenu
+                  name={user.name}
+                  image={user.image}
+                  isAdmin={user.isAdmin}
+                  onLogout={() => logout().then(() => navigate('/login'))}
+                  avatarClassName="w-8 h-8 text-[10px] font-bold"
+                  avatarStyle={{ backgroundColor: C.surfaceHigh, border: `1px solid ${C.glassBorder}`, color: C.onSurfaceVar }}
+                />
               </div>
             </motion.div>
 
@@ -215,17 +238,132 @@ export default function MissingPage() {
                   {filteredStickers.length} figurinhas ainda faltam
                 </p>
               </div>
-              <motion.button
-                whileTap={{ scale: 0.95 }}
-                onClick={handleCopy}
-                className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-bold uppercase tracking-[0.1em] transition-opacity hover:opacity-90"
-                style={{ backgroundColor: C.primaryContainer, color: C.onPrimary }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                </svg>
-                Copiar lista
-              </motion.button>
+              {/* ═════ FAB Copiar (desktop) ═════ */}
+              <div className="relative shrink-0">
+                <AnimatePresence>
+                  {copyMenuOpen && (
+                    <>
+                      <motion.button
+                        type="button"
+                        aria-label="Fechar menu de cópia"
+                        className="fixed inset-0 z-0 cursor-default bg-transparent"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setCopyMenuOpen(false)}
+                      />
+                      <motion.div
+                        initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                        className="absolute top-12 right-0 z-10 w-[240px] overflow-hidden rounded-2xl"
+                        style={{
+                          backgroundColor: 'rgba(16, 16, 16, 0.96)',
+                          border: `1px solid ${C.glassBorder}`,
+                          boxShadow: '0 18px 44px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.05)',
+                          backdropFilter: 'blur(14px)',
+                        }}
+                      >
+                        <div className="px-3 py-2.5 border-b" style={{ borderColor: C.glassBorder }}>
+                          <p className="text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: '#a3a3a3' }}>
+                            Copiar como
+                          </p>
+                        </div>
+                        <div className="p-1.5">
+                          {[
+                            {
+                              mode: 'formatted' as CopyMode,
+                              label: 'Formatado',
+                              desc: 'Com emojis, grupos e separadores',
+                              accent: '#4edea3',
+                              icon: (
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                                </svg>
+                              ),
+                            },
+                            {
+                              mode: 'compact' as CopyMode,
+                              label: 'Compacto',
+                              desc: 'Uma linha só, ideal para grupos',
+                              accent: '#ffb95f',
+                              icon: (
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
+                                </svg>
+                              ),
+                            },
+                            {
+                              mode: 'csv' as CopyMode,
+                              label: 'CSV',
+                              desc: 'Para planilha Excel / Sheets',
+                              accent: '#3b82f6',
+                              icon: (
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+                                </svg>
+                              ),
+                            },
+                          ].map((action, index) => (
+                            <motion.button
+                              key={action.mode}
+                              initial={{ opacity: 0, x: 10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              exit={{ opacity: 0, x: 8 }}
+                              transition={{ delay: index * 0.035, type: 'spring', stiffness: 360, damping: 28 }}
+                              whileTap={{ scale: 0.98 }}
+                              onClick={() => handleCopy(action.mode)}
+                              className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors"
+                              style={{ color: C.onSurfaceVar }}
+                              onMouseEnter={(event) => {
+                                event.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.045)'
+                              }}
+                              onMouseLeave={(event) => {
+                                event.currentTarget.style.backgroundColor = 'transparent'
+                              }}
+                            >
+                              <span
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                                style={{
+                                  backgroundColor: `${action.accent}20`,
+                                  color: action.accent,
+                                  border: `1px solid ${action.accent}33`,
+                                }}
+                              >
+                                {action.icon}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[13px] font-bold leading-tight" style={{ color: C.onBackground }}>
+                                  {action.label}
+                                </span>
+                                <span className="mt-0.5 block text-[11px] leading-tight" style={{ color: '#a3a3a3' }}>
+                                  {action.desc}
+                                </span>
+                              </span>
+                            </motion.button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    </>
+                  )}
+                </AnimatePresence>
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setCopyMenuOpen((prev) => !prev)}
+                  className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-bold uppercase tracking-[0.1em] transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: C.primaryContainer, color: C.onPrimary }}
+                >
+                  <motion.svg
+                    width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                    animate={{ rotate: copyMenuOpen ? 45 : 0 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                  >
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </motion.svg>
+                  Copiar lista
+                </motion.button>
+              </div>
             </motion.div>
 
             {/* ═════ Search ═════ */}
@@ -347,9 +485,10 @@ export default function MissingPage() {
                       {g.items.map((sticker) => (
                         <motion.button
                           key={sticker.id}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => setSelectedSticker(sticker)}
-                          className="px-3 py-1.5 text-sm font-medium rounded transition-colors hover:border-primary-container"
+                          whileTap={isLocked ? {} : { scale: 0.95 }}
+                          onClick={() => handleIncrement(sticker.id)}
+                          disabled={isLocked || pendingIds.has(sticker.id)}
+                          className="px-3 py-1.5 text-sm font-medium rounded transition-colors hover:border-primary-container disabled:opacity-40 disabled:cursor-not-allowed"
                           style={{
                             backgroundColor: C.chipBg,
                             border: `1px solid ${C.glassBorder}`,
@@ -370,31 +509,154 @@ export default function MissingPage() {
         )}
       </div>
 
-      {/* ═════ FAB (mobile) ═════ */}
-      <div className="fixed bottom-24 right-4 z-40 md:hidden">
+      {/* ═════ FAB — Copiar lista (mobile) ═════ */}
+      <div className="fixed bottom-24 right-20 z-40 md:hidden">
+        <AnimatePresence>
+          {copyMenuOpen && (
+            <>
+              <motion.button
+                type="button"
+                aria-label="Fechar menu de cópia"
+                className="fixed inset-0 z-0 cursor-default bg-transparent"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setCopyMenuOpen(false)}
+              />
+              <motion.div
+                initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                className="absolute bottom-16 right-0 z-10 w-[218px] overflow-hidden rounded-2xl"
+                style={{
+                  backgroundColor: 'rgba(16, 16, 16, 0.96)',
+                  border: `1px solid ${C.glassBorder}`,
+                  boxShadow: '0 18px 44px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.05)',
+                  backdropFilter: 'blur(14px)',
+                }}
+              >
+                <div className="px-3 py-2.5 border-b" style={{ borderColor: C.glassBorder }}>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: '#a3a3a3' }}>
+                    Copiar como
+                  </p>
+                </div>
+                <div className="p-1.5">
+                  {[
+                    {
+                      mode: 'formatted' as CopyMode,
+                      label: 'Formatado',
+                      desc: 'Com emojis e grupos',
+                      accent: '#4edea3',
+                    },
+                    {
+                      mode: 'compact' as CopyMode,
+                      label: 'Compacto',
+                      desc: 'Uma linha só',
+                      accent: '#ffb95f',
+                    },
+                    {
+                      mode: 'csv' as CopyMode,
+                      label: 'CSV',
+                      desc: 'Para planilha',
+                      accent: '#3b82f6',
+                    },
+                  ].map((action, index) => (
+                    <motion.button
+                      key={action.mode}
+                      initial={{ opacity: 0, x: 10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 8 }}
+                      transition={{ delay: index * 0.035, type: 'spring', stiffness: 360, damping: 28 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => handleCopy(action.mode)}
+                      className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors"
+                      style={{ color: C.onSurfaceVar }}
+                      onMouseEnter={(event) => {
+                        event.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.045)'
+                      }}
+                      onMouseLeave={(event) => {
+                        event.currentTarget.style.backgroundColor = 'transparent'
+                      }}
+                    >
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: `${action.accent}20`,
+                          color: action.accent,
+                          border: `1px solid ${action.accent}33`,
+                        }}
+                      >
+                        {action.mode === 'formatted' && (
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                          </svg>
+                        )}
+                        {action.mode === 'compact' && (
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
+                          </svg>
+                        )}
+                        {action.mode === 'csv' && (
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+                          </svg>
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13px] font-bold leading-tight" style={{ color: C.onBackground }}>
+                          {action.label}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] leading-tight" style={{ color: '#a3a3a3' }}>
+                          {action.desc}
+                        </span>
+                      </span>
+                    </motion.button>
+                  ))}
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
         <motion.button
-          whileTap={{ scale: 0.9 }}
-          onClick={handleCopy}
+          whileTap={{ scale: 0.92 }}
+          animate={{ rotate: copyMenuOpen ? 45 : 0 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+          onClick={() => setCopyMenuOpen((prev) => !prev)}
           className="w-14 h-14 rounded-full flex items-center justify-center shadow-lg"
-          style={{ backgroundColor: C.primaryContainer, color: C.onPrimary }}
+          style={{
+            backgroundColor: copyMenuOpen ? C.surfaceHigh : C.primaryContainer,
+            color: copyMenuOpen ? C.onBackground : C.onPrimary,
+            border: `1px solid ${copyMenuOpen ? C.glassBorder : 'rgba(78, 222, 163, 0.35)'}`,
+            boxShadow: copyMenuOpen ? '0 12px 30px rgba(0,0,0,0.28)' : '0 14px 34px rgba(78,222,163,0.22)',
+          }}
+          aria-expanded={copyMenuOpen}
+          aria-label={copyMenuOpen ? 'Fechar menu de cópia' : 'Abrir menu de cópia'}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
           </svg>
         </motion.button>
       </div>
 
+      {/* ═════ FAB — Lock/Unlock ═════ */}
+      <motion.button
+        whileTap={{ scale: 0.9 }}
+        onClick={() => setIsLocked((prev) => !prev)}
+        className="fixed bottom-24 right-4 z-40 w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-colors"
+        style={{
+          backgroundColor: isLocked ? 'rgba(239, 68, 68, 0.9)' : 'rgba(16, 185, 129, 0.9)',
+          color: '#fff',
+          backdropFilter: 'blur(8px)',
+        }}
+        title={isLocked ? 'Desbloquear cliques' : 'Bloquear cliques'}
+        aria-label={isLocked ? 'Desbloquear cliques' : 'Bloquear cliques'}
+      >
+        <LockIcon locked={isLocked} />
+      </motion.button>
+
       {/* ═════ Toast ═════ */}
       <Toast message={toast} visible={!!toast} onDismiss={() => setToast('')} />
-
-      {/* ═════ Modal ═════ */}
-      <StickerDetailModal
-        sticker={selectedSticker}
-        onClose={() => setSelectedSticker(null)}
-        onIncrement={() => selectedSticker && handleIncrement(selectedSticker.id)}
-        onDecrement={() => {}}
-        isUpdating={selectedSticker ? pendingIds.has(selectedSticker.id) : false}
-      />
     </div>
   )
 }

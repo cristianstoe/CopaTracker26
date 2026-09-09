@@ -1,0 +1,90 @@
+[
+  {
+    "id": "semana-01-post-01",
+    "title": "Seu app te deixa na mão?",
+    "type": "pain-card",
+    "objective": "Apresentar a dor de depender de app limitado, print e memória.",
+    "headline": "Seu app preferido está te deixando na mão?",
+    "subheadline": "Com esse tanto de figurinha, ninguém merece caçar informação perdida no grupo.",
+    "bullets": ["faltantes espalhadas", "repetidas esquecidas", "trocas que somem"],
+    "cta": "Crie seu grupo em copatracker.app",
+    "caption": "Com esse tanto de figurinha, controlar tudo no improviso vira bagunça rápido. O CopaTracker ajuda seu grupo a acompanhar faltantes, repetidas e trocas em um álbum compartilhado.\n\nCrie seu grupo em copatracker.app\n\n#CopaTracker #Figurinhas #ÁlbumDaCopa #Copa2026 #TrocaDeFigurinhas #Colecionadores"
+  },
+  {
+    "id": "semana-01-post-02",
+    "title": "Print não é sistema",
+    "type": "meme-card",
+    "objective": "Transformar a dor do print em uma mensagem leve e compartilhável.",
+    "headline": "Print não é sistema.",
+    "subheadline": "É só uma foto da bagunça antes dela piorar.",
+    "bullets": ["ninguém atualiza", "alguém manda outro print", "todo mundo se perde"],
+    "cta": "Organize no CopaTracker",
+    "caption": "Print ajuda por cinco minutos. Depois chegam novas figurinhas, novas repetidas e mais mensagens no grupo. No CopaTracker, o álbum fica compartilhado e atualizado para todo mundo.\n\nOrganize no CopaTracker: copatracker.app\n\n#CopaTracker #Figurinhas #ÁlbumCompartilhado #Copa2026"
+  },
+  {
+    "id": "semana-01-post-03",
+    "title": "Planilha desatualizada",
+    "type": "comparison-card",
+    "objective": "Comparar planilha parada com controle vivo em grupo.",
+    "headline": "A planilha está atualizada?",
+    "subheadline": "Se a resposta demorou, você já sabe.",
+    "bullets": ["planilha: depende de alguém lembrar", "CopaTracker: grupo acompanha junto"],
+    "cta": "Use o app multiplataforma",
+    "caption": "Planilha funciona até alguém esquecer de atualizar. Para grupo que coleciona junto, o melhor é todo mundo ver faltantes, repetidas e progresso no mesmo lugar.\n\nUse o CopaTracker: copatracker.app\n\n#CopaTracker #Planilha #Figurinhas #Colecionadores"
+  },
+  {
+    "id": "semana-01-post-04",
+    "title": "Quem tem a 187?",
+    "type": "pain-card",
+    "objective": "Usar uma frase real de grupo para mostrar oportunidade de troca.",
+    "headline": "Quem tem a 187?",
+    "subheadline": "Se o grupo precisa perguntar de novo, a lista já ficou para trás.",
+    "bullets": ["faltantes do grupo", "repetidas por pessoa", "trocas mais fáceis"],
+    "cta": "Crie seu grupo no CopaTracker",
+    "caption": "A pergunta clássica do grupo: quem tem a 187? Com o CopaTracker, fica mais fácil ver faltantes e repetidas de cada pessoa para encontrar oportunidades de troca.\n\nCrie seu grupo em copatracker.app\n\n#CopaTracker #QuemTemA187 #Figurinhas #TrocaDeFigurinhas"
+  },
+  {
+    "id": "semana-01-post-05",
+    "title": "WhatsApp virou bagunça",
+    "type": "pain-card",
+    "objective": "Mostrar que chat não substitui controle compartilhado.",
+    "headline": "Seu WhatsApp virou central de figurinha perdida?",
+    "subheadline": "Mensagem sobe, print some e a troca fica para depois.",
+    "bullets": ["chat cheio", "lista perdida", "troca esquecida"],
+    "cta": "Leve o controle para o CopaTracker",
+    "caption": "Grupo de figurinha no WhatsApp é ótimo para combinar troca. Para controlar álbum, faltantes e repetidas, o CopaTracker deixa tudo mais claro.\n\nLeve o controle para copatracker.app\n\n#CopaTracker #WhatsApp #Figurinhas #ÁlbumDaCopa"
+  },
+  {
+    "id": "semana-01-post-06",
+    "title": "Álbum compartilhado",
+    "type": "feature-card",
+    "objective": "Explicar o diferencial central do produto.",
+    "headline": "Um álbum compartilhado para o grupo todo.",
+    "subheadline": "Amigos, família, escola, faculdade ou trabalho: todo mundo acompanha junto.",
+    "bullets": ["faltantes", "repetidas", "progresso", "trocas"],
+    "cta": "Comece em copatracker.app",
+    "caption": "Colecionar em grupo fica melhor quando todo mundo acompanha o mesmo álbum. O CopaTracker junta faltantes, repetidas, progresso e trocas em um controle compartilhado.\n\nComece em copatracker.app\n\n#CopaTracker #ÁlbumCompartilhado #Figurinhas #Copa2026"
+  },
+  {
+    "id": "semana-01-post-07",
+    "title": "Multiplataforma",
+    "type": "cta-card",
+    "objective": "Reforçar acesso multiplataforma e chamada direta.",
+    "headline": "Use o melhor app multiplataforma para o seu álbum.",
+    "subheadline": "Controle figurinhas em grupo sem depender de print, planilha ou memória.",
+    "bullets": ["celular", "tablet", "computador"],
+    "cta": "Crie seu grupo em copatracker.app",
+    "caption": "Seu grupo coleciona em lugares diferentes. O controle também precisa acompanhar. Use o CopaTracker para organizar o álbum em grupo de forma simples e multiplataforma.\n\nCrie seu grupo em copatracker.app\n\n#CopaTracker #Multiplataforma #Figurinhas #ÁlbumDaCopa"
+  },
+  {
+    "id": "semana-01-post-08",
+    "title": "Família e amigos",
+    "type": "feature-card",
+    "objective": "Humanizar o uso com família e amigos colecionando juntos.",
+    "headline": "Quando a família inteira coleciona, a lista precisa acompanhar.",
+    "subheadline": "Chega de perguntar no almoço, no grupo e no print antigo.",
+    "bullets": ["todo mundo vê", "todo mundo atualiza", "todo mundo troca melhor"],
+    "cta": "Monte seu grupo no CopaTracker",
+    "caption": "Família e amigos colecionando juntos é bom demais. Só não precisa virar confusão. No CopaTracker, o grupo acompanha o álbum compartilhado e troca melhor.\n\nMonte seu grupo em copatracker.app\n\n#CopaTracker #Família #Amigos #Figurinhas #Copa2026"
+  }
+]

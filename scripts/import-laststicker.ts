@@ -168,7 +168,7 @@ function classifyStickers(raw: RawSticker[]): {
       optionalExtra.push({
         ...sticker,
         collectionScope: 'OPTIONAL_EXTRA',
-        reason: 'Coca-Cola Latin America (extra opcional)',
+        reason: 'Coca-Cola Latin America (pagina promocional opcional)',
         isPromo: true,
         isFoil: false,
         isBaseAlbum: false,
@@ -321,7 +321,7 @@ function main() {
     process.exit(1)
   }
 
-  // Falha se MAIN_ALBUM for diferente de 980
+  // Falha se MAIN_ALBUM for diferente de 980.
   if (mainAlbum.length !== 980) {
     report.erroFinal = `Esperado 980 figurinhas em MAIN_ALBUM, obtido ${mainAlbum.length}. Divergencia de ${mainAlbum.length - 980} item(s).`
     console.error(`\nERRO: ${report.erroFinal}`)
@@ -353,21 +353,24 @@ function main() {
       sourceUrl: 'https://www.laststicker.com/cards/panini_world_cup_2026/',
       version: `v1-${now.slice(0, 10)}`,
     },
-    stickers: allIncluded.map(s => ({
-      code: s.code,
-      title: s.title,
-      section: s.section,
-      groupName: s.section || null,
-      type: inferType(s.code, s.title),
-      team: s.section || null,
-      sortOrder: s.sortOrder,
-      sourceSection: s.sourceSection,
-      collectionScope: s.collectionScope,
-      isPromo: s.isPromo,
-      isFoil: s.isFoil,
-      isBaseAlbum: s.isBaseAlbum,
-      isEnabled: true,
-    })),
+    stickers: allIncluded.map(s => {
+      const normalized = normalizeStickerForSeed(s)
+      return {
+        code: normalized.code,
+        title: s.title,
+        section: normalized.section,
+        groupName: normalized.groupName,
+        type: normalized.type,
+        team: normalized.team,
+        sortOrder: s.sortOrder,
+        sourceSection: normalized.sourceSection,
+        collectionScope: s.collectionScope,
+        isPromo: s.isPromo,
+        isFoil: s.isFoil,
+        isBaseAlbum: s.isBaseAlbum,
+        isEnabled: true,
+      }
+    }),
   }
 
   // Garantir diretorio seeds/
@@ -382,6 +385,50 @@ function main() {
   console.log(`OPTIONAL_EXTRA: ${seed.meta.totalOptionalExtra}`)
   console.log(`Total na seed: ${seed.stickers.length}`)
   console.log('Importacao concluida com sucesso.')
+}
+
+function normalizeStickerForSeed(sticker: ClassifiedSticker) {
+  if (sticker.type === 'Coca Cola / Latin America') {
+    return {
+      code: sticker.code.replace(/^CC-LAM/, 'CC'),
+      section: 'Coca-Cola',
+      groupName: 'Coca-Cola',
+      type: 'player',
+      team: sticker.section || null,
+      sourceSection: 'Coca-Cola',
+    }
+  }
+
+  if (sticker.type === 'Extra / Base') {
+    return {
+      code: sticker.code,
+      section: 'Extras raras',
+      groupName: 'Extras raras',
+      type: 'extra',
+      team: sticker.section || null,
+      sourceSection: 'Extra / Base',
+    }
+  }
+
+  if (sticker.code.startsWith('FWC')) {
+    return {
+      code: sticker.code,
+      section: 'FIFA World Cup 2026',
+      groupName: 'FIFA World Cup 2026',
+      type: inferType(sticker.code, sticker.title),
+      team: 'FIFA World Cup 2026',
+      sourceSection: sticker.sourceSection,
+    }
+  }
+
+  return {
+    code: sticker.code,
+    section: sticker.section,
+    groupName: sticker.section || null,
+    type: inferType(sticker.code, sticker.title),
+    team: sticker.section || null,
+    sourceSection: sticker.sourceSection,
+  }
 }
 
 function inferType(code: string, title: string): string {

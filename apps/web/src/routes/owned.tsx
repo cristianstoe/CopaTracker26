@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { filterAlbumStickers, useAlbumStickers, type AlbumSticker } from '../lib/album-store'
+import { getApiErrorMessage } from '../lib/api'
 import StickerCard from '../components/ui/sticker-card'
 import StickerDetailModal from '../components/ui/sticker-detail-modal'
 import PageHeader from '../components/ui/page-header'
@@ -21,6 +22,7 @@ export default function OwnedPage() {
   const {
     album,
     stickers: allStickers,
+    stats,
     loading,
     pendingIds,
     increment,
@@ -50,7 +52,7 @@ export default function OwnedPage() {
       haptic('light')
     } catch (err) {
       console.error('Erro ao incrementar:', err)
-      setToast('Erro ao adicionar figurinha')
+      setToast(getApiErrorMessage(err, 'Erro ao adicionar figurinha'))
       setTimeout(() => setToast(''), 2000)
     }
   }
@@ -67,8 +69,8 @@ export default function OwnedPage() {
     }
   }
 
-  const totalMain = 980
-  const ownedCount = stickers.length
+  const totalMain = stats.totalMain
+  const ownedCount = allStickers.filter((sticker) => sticker.collectionScope === 'MAIN_ALBUM' && sticker.quantity > 0).length
 
   return (
     <PageShell>
@@ -77,7 +79,7 @@ export default function OwnedPage() {
       <div className="max-w-md mx-auto px-4 py-4 space-y-4">
         {/* Stats */}
         <Card variant="elevated" className="p-5 text-center">
-          <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-semibold mb-2">Figurinhas no álbum</p>
+          <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-semibold mb-2">Álbum principal</p>
           <div className="flex items-baseline justify-center gap-2 mb-3">
             <span className="text-5xl font-display text-[var(--accent-primary)]">{ownedCount}</span>
             <span className="text-lg text-[var(--text-muted)] font-display">/ {totalMain}</span>

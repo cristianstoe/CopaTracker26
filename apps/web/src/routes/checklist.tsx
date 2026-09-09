@@ -1,13 +1,35 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
+import { getApiErrorMessage } from '../lib/api'
 import { getFlagSrc } from '../lib/flags'
 import { filterAlbumStickers, useAlbumStickers, type AlbumSticker } from '../lib/album-store'
 import StickerDetailModal from '../components/ui/sticker-detail-modal'
 import Toast from '../components/ui/toast'
 import { ChecklistSkeleton } from '../components/skeletons'
 import { haptic } from '../lib/haptic'
+import UserMenu from '../components/ui/user-menu'
+
+/* Clear icon */
+function ClearIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  )
+}
 
 /* ─── Stitch tokens ─── */
 const C = {
@@ -69,17 +91,34 @@ function groupBySelection(stickers: Sticker[]) {
   }))
 }
 
+/* Lock / Unlock icons */
+function LockIcon({ locked, className }: { locked: boolean; className?: string }) {
+  return locked ? (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  ) : (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+    </svg>
+  )
+}
+
 /* Card component */
 function AlbumCard({
   sticker,
   onTap,
   onLongPress,
   onDecrement,
+  locked,
 }: {
   sticker: Sticker
   onTap: () => void
   onLongPress: () => void
   onDecrement: () => void
+  locked: boolean
 }) {
   const { code, type, quantity, isPromo } = sticker
   const isMissing = quantity === 0
@@ -94,6 +133,7 @@ function AlbumCard({
   const isLongPress = useRef(false)
 
   const handleTouchStart = () => {
+    if (locked) return
     isLongPress.current = false
     timerRef.current = window.setTimeout(() => {
       isLongPress.current = true
@@ -106,12 +146,13 @@ function AlbumCard({
       clearTimeout(timerRef.current)
       timerRef.current = null
     }
-    if (!isLongPress.current) {
+    if (!locked && !isLongPress.current) {
       onTap()
     }
   }
 
   const handleMouseDown = () => {
+    if (locked) return
     isLongPress.current = false
     timerRef.current = window.setTimeout(() => {
       isLongPress.current = true
@@ -124,7 +165,7 @@ function AlbumCard({
       clearTimeout(timerRef.current)
       timerRef.current = null
     }
-    if (!isLongPress.current) {
+    if (!locked && !isLongPress.current) {
       onTap()
     }
   }
@@ -235,13 +276,168 @@ const filters: { key: FilterKey; label: string }[] = [
   { key: 'duplicate', label: 'Repetidas' },
 ]
 
+/* ═══════════════════════════════════════════════════
+   Accordion Filter — Grupos da Copa 2026
+   ═══════════════════════════════════════════════════ */
+
+interface TeamCard {
+  code: string   /* 3-letter prefix, e.g. "BRA" */
+  name: string   /* Display name */
+  flagIso: string
+}
+
+interface AccordionSection {
+  id: string
+  label: string
+  items: TeamCard[]
+  gridCols: 3 | 4
+}
+
+const groupOrder = 'ABCDEFGHIJKL'.split('')
+
+const groupToTeams: Record<string, TeamCard[]> = {
+  A: [
+    { code: 'MEX', name: 'México', flagIso: 'mx' },
+    { code: 'RSA', name: 'África do Sul', flagIso: 'za' },
+    { code: 'KOR', name: 'Coreia do Sul', flagIso: 'kr' },
+    { code: 'CZE', name: 'Rep. Tcheca', flagIso: 'cz' },
+  ],
+  B: [
+    { code: 'CAN', name: 'Canadá', flagIso: 'ca' },
+    { code: 'BIH', name: 'Bósnia', flagIso: 'ba' },
+    { code: 'QAT', name: 'Catar', flagIso: 'qa' },
+    { code: 'SUI', name: 'Suíça', flagIso: 'ch' },
+  ],
+  C: [
+    { code: 'BRA', name: 'Brasil', flagIso: 'br' },
+    { code: 'MAR', name: 'Marrocos', flagIso: 'ma' },
+    { code: 'HAI', name: 'Haiti', flagIso: 'ht' },
+    { code: 'SCO', name: 'Escócia', flagIso: 'gb-sct' },
+  ],
+  D: [
+    { code: 'USA', name: 'EUA', flagIso: 'us' },
+    { code: 'PAR', name: 'Paraguai', flagIso: 'py' },
+    { code: 'AUS', name: 'Austrália', flagIso: 'au' },
+    { code: 'TUR', name: 'Turquia', flagIso: 'tr' },
+  ],
+  E: [
+    { code: 'GER', name: 'Alemanha', flagIso: 'de' },
+    { code: 'CUW', name: 'Curaçao', flagIso: 'cw' },
+    { code: 'CIV', name: 'Costa do Marfim', flagIso: 'ci' },
+    { code: 'ECU', name: 'Equador', flagIso: 'ec' },
+  ],
+  F: [
+    { code: 'NED', name: 'Holanda', flagIso: 'nl' },
+    { code: 'JPN', name: 'Japão', flagIso: 'jp' },
+    { code: 'SWE', name: 'Suécia', flagIso: 'se' },
+    { code: 'TUN', name: 'Tunísia', flagIso: 'tn' },
+  ],
+  G: [
+    { code: 'BEL', name: 'Bélgica', flagIso: 'be' },
+    { code: 'EGY', name: 'Egito', flagIso: 'eg' },
+    { code: 'IRN', name: 'Irã', flagIso: 'ir' },
+    { code: 'NZL', name: 'Nova Zelândia', flagIso: 'nz' },
+  ],
+  H: [
+    { code: 'ESP', name: 'Espanha', flagIso: 'es' },
+    { code: 'CPV', name: 'Cabo Verde', flagIso: 'cv' },
+    { code: 'KSA', name: 'Arábia Saudita', flagIso: 'sa' },
+    { code: 'URU', name: 'Uruguai', flagIso: 'uy' },
+  ],
+  I: [
+    { code: 'FRA', name: 'França', flagIso: 'fr' },
+    { code: 'SEN', name: 'Senegal', flagIso: 'sn' },
+    { code: 'IRQ', name: 'Iraque', flagIso: 'iq' },
+    { code: 'NOR', name: 'Noruega', flagIso: 'no' },
+  ],
+  J: [
+    { code: 'ARG', name: 'Argentina', flagIso: 'ar' },
+    { code: 'ALG', name: 'Argélia', flagIso: 'dz' },
+    { code: 'AUT', name: 'Áustria', flagIso: 'at' },
+    { code: 'JOR', name: 'Jordânia', flagIso: 'jo' },
+  ],
+  K: [
+    { code: 'POR', name: 'Portugal', flagIso: 'pt' },
+    { code: 'COD', name: 'Congo DR', flagIso: 'cd' },
+    { code: 'UZB', name: 'Uzbequistão', flagIso: 'uz' },
+    { code: 'COL', name: 'Colômbia', flagIso: 'co' },
+  ],
+  L: [
+    { code: 'ENG', name: 'Inglaterra', flagIso: 'gb-eng' },
+    { code: 'CRO', name: 'Croácia', flagIso: 'hr' },
+    { code: 'GHA', name: 'Gana', flagIso: 'gh' },
+    { code: 'PAN', name: 'Panamá', flagIso: 'pa' },
+  ],
+}
+
+const specialsSection: AccordionSection = {
+  id: 'specials',
+  label: 'ESPECIAIS',
+  gridCols: 3,
+  items: [
+    { code: 'FWC', name: 'Base FWC', flagIso: '' },
+    { code: 'CC', name: 'Coca-Cola', flagIso: '' },
+    { code: 'EXT', name: 'Extras raras', flagIso: '' },
+  ],
+}
+
+function buildAccordionSections(): AccordionSection[] {
+  const sections: AccordionSection[] = []
+  for (const letter of groupOrder) {
+    const teams = groupToTeams[letter]
+    if (teams) {
+      sections.push({
+        id: `group-${letter}`,
+        label: `GRUPO ${letter}`,
+        gridCols: 4,
+        items: teams,
+      })
+    }
+  }
+  return sections
+}
+
+function getTeamCode(code: string) {
+  return code.match(/^[A-Z]{2,3}/)?.[0] ?? ''
+}
+
+function getFilterKey(item: TeamCard) {
+  if (item.code === 'FWC') return 'special:fwc'
+  if (item.code === 'CC') return 'special:coca'
+  if (item.code === 'EXT') return 'special:extra'
+  return `team:${item.code}`
+}
+
+/* Chevron icon */
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{
+        transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+        transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+      }}
+    >
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  )
+}
+
 export default function ChecklistPage() {
   const { id } = useParams<{ id: string }>()
   const albumId = Number(id)
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const {
     stickers: allStickers,
+    stats,
     loading,
     pendingIds,
     increment,
@@ -253,6 +449,39 @@ export default function ChecklistPage() {
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all')
   const [selectedSticker, setSelectedSticker] = useState<Sticker | null>(null)
   const [toast, setToast] = useState('')
+  const [isLocked, setIsLocked] = useState(false)
+  const [accordionOpen, setAccordionOpen] = useState(false)
+  const [selectedFilters, setSelectedFilters] = useState<Set<string>>(new Set())
+  const firstResultRef = useRef<HTMLElement>(null)
+  const accordionSections = useMemo(() => buildAccordionSections(), [])
+  const selectedTeamCodes = useMemo(() => {
+    const codes = new Set<string>()
+    for (const key of selectedFilters) {
+      if (key.startsWith('team:')) codes.add(key.slice(5))
+    }
+    return codes
+  }, [selectedFilters])
+
+  const selectedFilterSummary = useMemo(() => {
+    if (selectedFilters.size === 0) return 'Todas as figurinhas'
+    if (selectedFilters.size === 1) {
+      const [key] = Array.from(selectedFilters)
+      if (key === 'special:fwc') return 'FWC e 00'
+      if (key === 'special:coca') return 'Coca-Cola'
+      if (key === 'special:extra') return 'Extras raras'
+      if (key.startsWith('team:')) return key.slice(5)
+    }
+    return `${selectedFilters.size} filtros ativos`
+  }, [selectedFilters])
+
+  /* Scroll to first result when search changes — debounced so typing "BRA" doesn't jump mid-input */
+  useEffect(() => {
+    if (!deferredSearch.trim() || deferredSearch.trim().length < 3) return
+    const timer = window.setTimeout(() => {
+      firstResultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 700)
+    return () => window.clearTimeout(timer)
+  }, [deferredSearch])
 
   useEffect(() => {
     if (!selectedSticker) return
@@ -260,25 +489,26 @@ export default function ChecklistPage() {
     if (updated) setSelectedSticker(updated)
   }, [allStickers, selectedSticker])
 
-  /* Stats */
-  const stats = useMemo(() => {
-    const total = allStickers.length
-    const owned = allStickers.filter((s) => s.quantity > 0).length
-    const missing = allStickers.filter((s) => s.quantity === 0).length
-    const duplicates = allStickers.filter((s) => s.quantity >= 2).length
-    const percent = total > 0 ? (owned / total) * 100 : 0
-    return { total, owned, missing, duplicates, percent }
-  }, [allStickers])
-
   /* Filter */
   const filtered = useMemo(() => {
-    const searched = filterAlbumStickers(allStickers, deferredSearch)
-    if (activeFilter === 'all') return searched
-    if (activeFilter === 'owned') return searched.filter((s) => s.quantity > 0)
-    if (activeFilter === 'missing') return searched.filter((s) => s.quantity === 0)
-    if (activeFilter === 'duplicate') return searched.filter((s) => s.quantity >= 2)
-    return searched
-  }, [allStickers, deferredSearch, activeFilter])
+    let result = filterAlbumStickers(allStickers, deferredSearch)
+    if (activeFilter === 'owned') result = result.filter((s) => s.quantity > 0)
+    if (activeFilter === 'missing') result = result.filter((s) => s.quantity === 0)
+    if (activeFilter === 'duplicate') result = result.filter((s) => s.quantity >= 2)
+
+    if (selectedFilters.size > 0) {
+      result = result.filter((s) => {
+        const teamCode = getTeamCode(s.code)
+        if (selectedTeamCodes.has(teamCode)) return true
+        if (selectedFilters.has('special:fwc') && (s.code === '00' || s.code.startsWith('FWC') || s.section === 'FIFA World Cup 2026' || s.section === 'We Are Panini')) return true
+        if (selectedFilters.has('special:coca') && (s.section === 'Coca-Cola' || /^CC\d+$/i.test(s.code))) return true
+        if (selectedFilters.has('special:extra') && s.section === 'Extras raras') return true
+        return false
+      })
+    }
+
+    return result
+  }, [allStickers, deferredSearch, activeFilter, selectedFilters, selectedTeamCodes])
 
   /* Group */
   const grouped = useMemo(() => groupBySelection(filtered), [filtered])
@@ -291,7 +521,7 @@ export default function ChecklistPage() {
       haptic('light')
     } catch (err) {
       console.error('Erro ao incrementar:', err)
-      setToast('Erro ao adicionar figurinha')
+      setToast(getApiErrorMessage(err, 'Erro ao adicionar figurinha'))
       setTimeout(() => setToast(''), 2000)
     }
   }
@@ -308,8 +538,6 @@ export default function ChecklistPage() {
       setTimeout(() => setToast(''), 2000)
     }
   }
-
-  const userInitials = user?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase() || '?'
 
   if (!user) {
     return (
@@ -352,12 +580,14 @@ export default function ChecklistPage() {
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                   </svg>
                 </button>
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold"
-                  style={{ backgroundColor: C.surfaceHigh, border: `1px solid ${C.border}`, color: C.onSurfaceVar }}
-                >
-                  {userInitials}
-                </div>
+                <UserMenu
+                  name={user.name}
+                  image={user.image}
+                  isAdmin={user.isAdmin}
+                  onLogout={() => logout().then(() => navigate('/login'))}
+                  avatarClassName="w-8 h-8 text-[10px] font-bold"
+                  avatarStyle={{ backgroundColor: C.surfaceHigh, border: `1px solid ${C.border}`, color: C.onSurfaceVar }}
+                />
               </div>
             </motion.div>
 
@@ -374,98 +604,272 @@ export default function ChecklistPage() {
                 Álbum
               </h2>
               <p className="text-sm mt-1" style={{ color: C.textDim }}>
-                {stats.total} figurinhas principais
+                {stats.totalMain} figurinhas principais
               </p>
             </motion.div>
 
-            {/* Progress Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.08 }}
-              className="rounded-xl p-4"
-              style={{ backgroundColor: C.inputBg, border: `1px solid ${C.border}` }}
+            {/* ═════ Sticky Search + Filters ═════ */}
+            <div
+              className="sticky top-0 z-30 -mx-4 px-4 py-3 space-y-3"
+              style={{ backgroundColor: C.bgPage }}
             >
-              <div className="flex justify-between items-end mb-3">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.1em]" style={{ color: C.textDim }}>COMPLETO</span>
-                  <div
-                    className="text-xl font-bold leading-none mt-1"
-                    style={{ fontFamily: "'Space Grotesk', sans-serif", color: C.primary }}
-                  >
-                    {stats.percent.toFixed(1).replace('.', ',')}%
-                  </div>
-                </div>
-                <div className="text-right text-sm" style={{ color: C.onBackground }}>
-                  {stats.owned} coladas <span style={{ color: C.textDim }}>·</span> {stats.missing} faltando
-                </div>
-              </div>
-              <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: C.border }}>
-                <div
-                  className="h-full rounded-full transition-all duration-700"
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.1 }}
+                className="relative w-full"
+              >
+                <svg
+                  width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2"
+                  style={{ color: C.onSurfaceVar }}
+                >
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar figurinha ou seleção..."
+                  className="w-full rounded-xl py-3 pl-12 pr-10 text-sm outline-none transition-colors placeholder:text-[#525252]"
                   style={{
-                    width: `${stats.percent}%`,
-                    backgroundColor: C.primary,
-                    transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                    backgroundColor: C.inputBg,
+                    border: `1px solid ${C.border}`,
+                    color: C.onBackground,
+                    fontFamily: "'Be Vietnam Pro', sans-serif",
                   }}
                 />
-              </div>
-            </motion.div>
-
-            {/* ═════ Search ═════ */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.1 }}
-              className="relative w-full"
-            >
-              <svg
-                width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                className="absolute left-3.5 top-1/2 -translate-y-1/2"
-                style={{ color: C.onSurfaceVar }}
-              >
-                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-              </svg>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar figurinha ou seleção..."
-                className="w-full rounded-xl py-3 pl-12 pr-4 text-sm outline-none transition-colors placeholder:text-[#525252]"
-                style={{
-                  backgroundColor: C.inputBg,
-                  border: `1px solid ${C.border}`,
-                  color: C.onBackground,
-                  fontFamily: "'Be Vietnam Pro', sans-serif",
-                }}
-              />
-            </motion.div>
-
-            {/* ═════ Filtros ═════ */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.12 }}
-              className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide -mx-4 px-4"
-            >
-              {filters.map((f) => {
-                const isActive = activeFilter === f.key
-                return (
+                {search && (
                   <button
-                    key={f.key}
-                    onClick={() => setActiveFilter(f.key)}
-                    className="shrink-0 px-4 py-2 rounded-full text-[11px] font-bold uppercase tracking-[0.1em] whitespace-nowrap transition-all"
+                    onClick={() => setSearch('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full transition-colors"
+                    style={{ color: C.onSurfaceVar }}
+                    aria-label="Limpar busca"
+                  >
+                    <ClearIcon />
+                  </button>
+                )}
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.12 }}
+                className="flex gap-2 overflow-x-auto pb-0.5 scrollbar-hide"
+              >
+                {filters.map((f) => {
+                  const isActive = activeFilter === f.key
+                  return (
+                    <button
+                      key={f.key}
+                      onClick={() => setActiveFilter(f.key)}
+                      className="shrink-0 px-4 py-2 rounded-full text-[11px] font-bold uppercase tracking-[0.1em] whitespace-nowrap transition-all"
+                      style={{
+                        backgroundColor: isActive ? C.primary : C.inputBg,
+                        color: isActive ? C.onPrimary : C.onSurfaceVar,
+                        border: `1px solid ${isActive ? C.primary : C.border}`,
+                      }}
+                    >
+                      {f.label}
+                    </button>
+                  )
+                })}
+              </motion.div>
+            </div>
+
+            {/* ═════ Group Filter ═════ */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.14 }}
+              className="relative"
+            >
+              <button
+                onClick={() => setAccordionOpen((prev) => !prev)}
+                className="w-full flex items-center justify-between rounded-2xl px-3.5 py-3 transition-colors active:scale-[0.99]"
+                style={{
+                  backgroundColor: accordionOpen ? C.surfaceHigh : C.inputBg,
+                  border: `1px solid ${C.border}`,
+                  boxShadow: accordionOpen ? 'inset 0 1px 0 rgba(255,255,255,0.04)' : 'none',
+                }}
+                aria-expanded={accordionOpen}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                    style={{ backgroundColor: C.chipBg, border: `1px solid ${C.border}`, color: C.onSurfaceVar }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                    </svg>
+                  </span>
+                  <span className="min-w-0 text-left">
+                    <span className="block text-[13px] font-bold leading-tight" style={{ color: C.onBackground }}>
+                      Grupos e extras
+                    </span>
+                    <span className="block truncate text-[11px] leading-tight" style={{ color: C.textMuted }}>
+                      {selectedFilterSummary}
+                    </span>
+                  </span>
+                  {selectedFilters.size > 0 && (
+                    <span
+                      className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                      style={{
+                        backgroundColor: C.primaryContainer,
+                        color: C.onPrimary,
+                      }}
+                    >
+                      {selectedFilters.size}
+                    </span>
+                  )}
+                </div>
+                <div style={{ color: C.onSurfaceVar }}>
+                  <ChevronIcon open={accordionOpen} />
+                </div>
+              </button>
+
+              <AnimatePresence initial={false}>
+              {accordionOpen && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  className="overflow-hidden"
+                >
+                  <div
+                    className="mt-2 overflow-hidden rounded-2xl"
                     style={{
-                      backgroundColor: isActive ? C.primary : C.inputBg,
-                      color: isActive ? C.onPrimary : C.onSurfaceVar,
-                      border: `1px solid ${isActive ? C.primary : C.border}`,
+                      backgroundColor: C.inputBg,
+                      border: `1px solid ${C.border}`,
+                      boxShadow: '0 18px 44px rgba(0,0,0,0.26), inset 0 1px 0 rgba(255,255,255,0.04)',
                     }}
                   >
-                    {f.label}
-                  </button>
-                )
-              })}
+                    <div className="flex items-center justify-between gap-3 border-b px-3 py-2.5" style={{ borderColor: C.border }}>
+                      <span className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: C.textMuted }}>
+                        Selecionar
+                      </span>
+                      {selectedFilters.size > 0 && (
+                        <button
+                          onClick={() => setSelectedFilters(new Set())}
+                          className="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors active:scale-[0.98]"
+                          style={{ backgroundColor: C.chipBg, color: C.onSurfaceVar, border: `1px solid ${C.border}` }}
+                        >
+                          Limpar {selectedFilters.size}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="max-h-[340px] overflow-y-auto overscroll-contain p-3">
+                      <div className="grid grid-cols-3 gap-2">
+                        {specialsSection.items.map((item) => {
+                          const filterKey = getFilterKey(item)
+                          const isActive = selectedFilters.has(filterKey)
+                          return (
+                            <motion.button
+                              key={item.code}
+                              whileTap={{ scale: 0.97 }}
+                              onClick={() => {
+                                setSelectedFilters((prev) => {
+                                  const next = new Set(prev)
+                                  if (next.has(filterKey)) next.delete(filterKey)
+                                  else next.add(filterKey)
+                                  return next
+                                })
+                              }}
+                              className="min-h-[58px] rounded-xl px-2.5 py-2 text-left transition-colors"
+                              style={{
+                                backgroundColor: isActive ? 'rgba(78, 222, 163, 0.13)' : C.chipBg,
+                                border: `1px solid ${isActive ? C.primary : C.border}`,
+                              }}
+                            >
+                              <span className="block text-[13px] font-bold leading-tight" style={{ color: isActive ? C.primary : C.onBackground }}>
+                                {item.code}
+                              </span>
+                              <span className="mt-0.5 block truncate text-[10px] leading-tight" style={{ color: C.textMuted }}>
+                                {item.name}
+                              </span>
+                            </motion.button>
+                          )
+                        })}
+                      </div>
+
+                      <div className="mt-4 space-y-3">
+                        {accordionSections.map((section) => {
+                          const teamKeys = section.items.map(getFilterKey)
+                          const selectedInSection = teamKeys.filter((key) => selectedFilters.has(key)).length
+                          const isSectionActive = selectedInSection === teamKeys.length
+                          return (
+                            <div key={section.id} className="rounded-2xl p-2.5" style={{ backgroundColor: C.chipBg, border: `1px solid ${C.border}` }}>
+                              <button
+                                onClick={() => {
+                                  setSelectedFilters((prev) => {
+                                    const next = new Set(prev)
+                                    if (isSectionActive) teamKeys.forEach((key) => next.delete(key))
+                                    else teamKeys.forEach((key) => next.add(key))
+                                    return next
+                                  })
+                                }}
+                                className="mb-2 flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-left transition-colors active:scale-[0.99]"
+                                style={{ backgroundColor: isSectionActive ? 'rgba(78, 222, 163, 0.10)' : 'transparent' }}
+                              >
+                                <span className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: isSectionActive ? C.primary : C.textMuted }}>
+                                  {section.label}
+                                </span>
+                                <span className="text-[10px] font-bold" style={{ color: selectedInSection > 0 ? C.primary : C.textDim }}>
+                                  {selectedInSection}/{teamKeys.length}
+                                </span>
+                              </button>
+
+                              <div className="grid grid-cols-2 gap-1.5">
+                                {section.items.map((item) => {
+                                  const filterKey = getFilterKey(item)
+                                  const isActive = selectedFilters.has(filterKey)
+                                  return (
+                                    <motion.button
+                                      key={item.code}
+                                      whileTap={{ scale: 0.97 }}
+                                      onClick={() => {
+                                        setSelectedFilters((prev) => {
+                                          const next = new Set(prev)
+                                          if (next.has(filterKey)) next.delete(filterKey)
+                                          else next.add(filterKey)
+                                          return next
+                                        })
+                                      }}
+                                      className="flex h-10 items-center gap-2 rounded-xl px-2 text-left transition-colors"
+                                      style={{
+                                        backgroundColor: isActive ? 'rgba(78, 222, 163, 0.13)' : C.inputBg,
+                                        border: `1px solid ${isActive ? C.primary : C.border}`,
+                                      }}
+                                    >
+                                      {item.flagIso ? (
+                                        <img src={`/flags/${item.flagIso}.svg`} alt="" className="h-4 w-4 shrink-0 rounded-full object-cover" draggable={false} />
+                                      ) : (
+                                        <span className="h-4 w-4 shrink-0 rounded-full" style={{ backgroundColor: C.surfaceHigh }} />
+                                      )}
+                                      <span className="min-w-0 flex-1">
+                                        <span className="block text-[11px] font-bold leading-tight" style={{ color: isActive ? C.primary : C.onSurfaceVar }}>
+                                          {item.code}
+                                        </span>
+                                        <span className="block truncate text-[9px] leading-tight" style={{ color: C.textMuted }}>
+                                          {item.name}
+                                        </span>
+                                      </span>
+                                    </motion.button>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+              </AnimatePresence>
             </motion.div>
 
             {/* ═════ Grid por Seleção ═════ */}
@@ -493,10 +897,12 @@ export default function ChecklistPage() {
                 grouped.map((g, gi) => (
                   <motion.section
                     key={g.group}
+                    ref={gi === 0 ? firstResultRef : undefined}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(gi, 6) * 0.03 }}
                     className="album-group-section flex flex-col gap-2"
+                    style={gi === 0 ? { scrollMarginTop: '120px' } : undefined}
                   >
                     {/* Group header */}
                     <div className="flex items-center gap-2 sticky top-0 py-2 z-10" style={{ backgroundColor: C.bgPage }}>
@@ -525,6 +931,7 @@ export default function ChecklistPage() {
                           onTap={() => handleIncrement(sticker.id)}
                           onLongPress={() => setSelectedSticker(sticker)}
                           onDecrement={() => handleDecrement(sticker.id)}
+                          locked={isLocked}
                         />
                       ))}
                     </div>
@@ -535,6 +942,22 @@ export default function ChecklistPage() {
           </>
         )}
       </div>
+
+      {/* FAB — Lock/Unlock interactions */}
+      <motion.button
+        whileTap={{ scale: 0.9 }}
+        onClick={() => setIsLocked((prev) => !prev)}
+        className="fixed bottom-24 right-4 z-40 w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-colors"
+        style={{
+          backgroundColor: isLocked ? 'rgba(239, 68, 68, 0.9)' : 'rgba(16, 185, 129, 0.9)',
+          color: '#fff',
+          backdropFilter: 'blur(8px)',
+        }}
+        title={isLocked ? 'Desbloquear cliques' : 'Bloquear cliques'}
+        aria-label={isLocked ? 'Desbloquear cliques' : 'Bloquear cliques'}
+      >
+        <LockIcon locked={isLocked} />
+      </motion.button>
 
       {/* Toast */}
       <Toast message={toast} visible={!!toast} onDismiss={() => setToast('')} />
