@@ -1,220 +1,250 @@
-# 🏆 CopaTracker26
 
-> **Álbum de Figurinhas da Copa Compartilhado**
+# CopaTracker26
 
-Acompanhe suas figurinhas da Copa do Mundo 2026 (Panini) junto com amigos e família em tempo real. Crie álbuns compartilhados, marque suas figurinhas coladas, controle as faltantes e organize as repetidas para trocas.
+**A collaborative collection tracker built through AI-assisted software engineering and spec-driven development.**
 
----
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Node.js](https://img.shields.io/badge/Node.js-396D32?style=flat-square&logo=nodedotjs&logoColor=white)
+![Fastify](https://img.shields.io/badge/Fastify-30363D?style=flat-square&logo=fastify&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white)
+![Drizzle](https://img.shields.io/badge/Drizzle_ORM-30363D?style=flat-square&logo=drizzle&logoColor=C5F74F)
+![Docker](https://img.shields.io/badge/Docker-1675A5?style=flat-square&logo=docker&logoColor=white)
 
-## ✨ Funcionalidades
+![AI-Assisted Engineering](https://img.shields.io/badge/AI--Assisted_Engineering-6D5BA3?style=flat-square)
+![Agentic Development](https://img.shields.io/badge/Agentic_Development-475569?style=flat-square)
+![Spec-Driven Development](https://img.shields.io/badge/Spec--Driven_Development-475569?style=flat-square)
 
-- **Álbuns Compartilhados** — Crie um álbum e convide pessoas via código de convite
-- **Grid Completo do Álbum** — Visualize todas as 980+ figurinhas organizadas por seleção
-- **Marcação Rápida** — Toque para adicionar, toque longo para detalhes, badge para remover
-- **Filtros Inteligentes** — Todos, Coladas, Faltando, Repetidas, Seleções, Especiais, Coca-Cola
-- **Lista de Faltantes** — Agrupadas por seleção, com bandeiras e código para cópia fácil
-- **Lista de Repetidas** — Controle suas figurinhas repetidas para troca
-- **Progresso em Tempo Real** — Porcentagem completa, destaques por seção
-- **Atividade Recente** — Veja quem marcou o quê e quando
-- **Busca Global** — Encontre figurinhas por código, país ou jogador
-- **PWA** — Instale no celular e use offline (workbox)
-- **Dark Mode Premium** — Interface "Mission Control" com design Stitch-inspired
+## Overview
 
----
+CopaTracker26 is a mobile-first, self-hosted application for collaboratively managing a 2026 World Cup sticker collection.
 
-## 🛠️ Stack Tecnológico
+Users can create shared albums, track collection progress, manage missing and duplicate stickers, invite other collectors and maintain a history of inventory changes.
 
-| Camada | Tecnologia |
-|--------|-----------|
-| **Frontend** | React 18 + TypeScript + Vite + Tailwind CSS |
-| **Animações** | Framer Motion |
-| **Ícones** | SVG inline + Phosphor Icons |
-| **Backend** | Node.js + Fastify |
-| **ORM** | Drizzle ORM |
-| **Banco** | PostgreSQL (produção) / SQLite (dev) |
-| **Auth** | Sessions HTTP-only + bcrypt |
-| **Deploy** | Docker + Docker Compose + systemd |
+Beyond its product functionality, the project serves as a hands-on exploration of modern AI-assisted software engineering, using coding agents within a structured, specification-driven development workflow.
 
----
+## AI-Assisted Engineering
 
-## 🚀 Como Rodar Localmente
+The project was created to explore how AI coding agents can support software development beyond isolated code generation.
 
-### Pré-requisitos
-- Node.js 20+
-- Docker + Docker Compose (para PostgreSQL)
-- npm
+The development approach emphasizes explicit requirements, architectural context, incremental implementation and evidence-based validation.
 
-### 1. Clone o repositório
+```mermaid
+flowchart TD
+    A["Product Requirements"] --> B["Technical Specification"]
+    B --> C["Context and Agent Instructions"]
+    C --> D["AI-Assisted Implementation"]
+    D --> E["Review and Validation"]
+    E --> F{"Acceptance Criteria Met?"}
+    F -->|No| D
+    F -->|Yes| G["Update Implementation Status"]
+    G --> H["Next Development Stage"]
+```
+
+### Development Practices
+
+| Practice | Application |
+| --- | --- |
+| Spec-Driven Development | Define product requirements and technical specifications before implementation |
+| Context Engineering | Provide persistent architectural, product and design context |
+| Agentic Development | Use coding agents to assist with implementation and iteration |
+| Task Decomposition | Organize development into sequential, manageable stages |
+| Acceptance Criteria | Define explicit conditions for completing each stage |
+| Human-in-the-Loop | Keep architectural direction and acceptance decisions under developer control |
+| Context Continuity | Maintain implementation status and execution history across development sessions |
+
+### Engineering Artifacts
+
+The repository contains the documentation used to structure and guide the development process:
+
+- [Product specification](docs/features.md) — functional requirements, business rules and data constraints.
+- [Technical implementation plan](docs/technical-plan.md) — architecture, database modeling and implementation guidelines.
+- [Implementation status](docs/implementation-status.md) — development stages, acceptance criteria and execution history.
+- [Design context](.impeccable.md) — product identity, design principles and interface guidelines.
+
+These artifacts provide persistent context for coding agents and help maintain consistency across development iterations.
+
+The goal is not autonomous code generation without oversight, but a structured collaboration between engineering judgment and AI-assisted implementation.
+
+## Product Features
+
+- Collaborative albums with invitation codes.
+- Shared sticker inventory and quantity management.
+- Collection progress dashboards.
+- Missing and duplicate sticker tracking.
+- Search and filtering by sticker, section and national team.
+- Member management and activity history.
+- Text-based collection exports.
+- Mobile-first responsive interface.
+- Progressive Web App assets.
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A["React + TypeScript Client"] --> B["Fastify REST API"]
+    B --> C["Authentication and Sessions"]
+    B --> D["Albums and Inventory"]
+    B --> E["Dashboard and Activity History"]
+    C --> F["Drizzle ORM"]
+    D --> F
+    E --> F
+    F --> G[("PostgreSQL")]
+    H["External Collection Data"] --> I["Import and Validation Scripts"]
+    I --> J["Versioned JSON Seed"]
+    J --> K["Batch Database Loading"]
+    K --> G
+```
+
+The application is organized as an npm workspaces monorepo, separating the frontend, backend, database schema, data processing scripts and deployment configuration.
+
+## Data Engineering
+
+A dedicated data ingestion workflow transforms an external sticker catalog into structured relational data.
+
+```mermaid
+flowchart LR
+    A["Source HTML"] --> B["Parse"]
+    B --> C["Normalize"]
+    C --> D["Classify"]
+    D --> E["Validate"]
+    E --> F["JSON Seed"]
+    F --> G[("PostgreSQL")]
+```
+
+### Ingestion and Data Quality
+
+- HTML parsing using Cheerio.
+- Normalization of sticker codes, sections and categories.
+- Classification of main collection items and optional promotional extras.
+- Validation against the expected 980 main-album stickers.
+- Explicit failure on unexpected collection counts or unrecognized categories.
+- Import audit report generation.
+- Versioned JSON datasets.
+- Batch loading into PostgreSQL.
+
+The runtime application relies on the local database rather than requesting collection data from the external source on every user interaction.
+
+### Database Engineering
+
+The project also explores:
+
+- Relational data modeling with Drizzle ORM.
+- Foreign-key relationships and unique indexes.
+- Database schema migrations.
+- Migration from SQLite to PostgreSQL.
+- Database backup tooling.
+- Connection pooling and database query instrumentation.
+- Request performance metrics.
+
+## Technology Stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Node.js, Fastify, REST API |
+| Database | PostgreSQL, legacy SQLite |
+| Data access | Drizzle ORM, Drizzle Kit |
+| Data processing | TypeScript, Cheerio, JSON |
+| Authentication | Cookie-based sessions, bcrypt |
+| Validation | Zod |
+| Testing | Vitest |
+| Infrastructure | Docker Compose, Caddy, Cloudflare Tunnel, systemd |
+
+## Repository Structure
+
+```text
+CopaTracker26/
+├── apps/
+│   ├── web/                 # React frontend
+│   └── server/              # Fastify backend
+│       ├── src/
+│       │   ├── db/          # Database schema and connection
+│       │   ├── routes/      # REST API endpoints
+│       │   ├── lib/         # Business logic and utilities
+│       │   └── plugins/     # Application plugins
+│       └── migrations/      # PostgreSQL migrations
+├── concepts/                # Design concepts
+├── docs/                    # Product and technical specifications
+├── scripts/                 # Import, migration, seed and backup tools
+├── seeds/                   # Collection datasets
+├── shared/                  # Shared workspace structure
+├── deploy/                  # Deployment configuration
+└── docker-compose.yml
+```
+
+## Local Development
+
+Prerequisites: Node.js 20+, npm and Docker with Compose.
 
 ```bash
 git clone https://github.com/cristianstoe/CopaTracker26.git
 cd CopaTracker26
+npm ci
 ```
 
-### 2. Instale as dependências
+Use `.env.example` as the reference for local configuration.
 
-```bash
-npm install
-```
+Configure the database connection and session secret in local, untracked environment files. Ensure the server configuration matches the PostgreSQL service and the frontend proxy.
 
-### 3. Configure o ambiente
-
-```bash
-cp apps/server/.env.example apps/server/.env
-# Edite apps/server/.env com suas configurações
-```
-
-### 4. Suba o banco de dados
+Start PostgreSQL:
 
 ```bash
 npm run db:up
 ```
 
-### 5. Rode as migrações
+Apply database migrations:
 
 ```bash
-npm run migrate -w apps/server
+npm run db:migrate -w apps/server
 ```
 
-### 6. Popule o banco (opcional)
+Populate a clean development database:
 
 ```bash
 npx tsx scripts/seed-db.ts
 ```
 
-### 7. Inicie os servidores
+Start the development servers in separate terminals:
 
 ```bash
-# Terminal 1 — Backend
 npm run dev:server
+```
 
-# Terminal 2 — Frontend
+```bash
 npm run dev:web
 ```
 
-O app estará disponível em `http://localhost:5173` (web) e `http://localhost:3000/api/v1` (API).
+The frontend uses Vite on port 5173. The current Vite proxy targets backend port 3030, so configure the backend `PORT` accordingly.
 
----
+## Testing
 
-## 📁 Estrutura do Projeto
-
-```
-CopaTracker26/
-├── apps/
-│   ├── web/           # Frontend React + Vite
-│   │   ├── src/
-│   │   │   ├── components/ui/   # Componentes reutilizáveis
-│   │   │   ├── routes/          # Páginas (Dashboard, Álbum, Faltantes, etc.)
-│   │   │   ├── lib/             # API client, flags, helpers
-│   │   │   ├── contexts/        # AuthContext
-│   │   │   └── styles/          # Design system CSS
-│   │   └── public/              # Assets estáticos (flags, ícones)
-│   └── server/        # Backend Fastify
-│       ├── src/
-│       │   ├── routes/          # API endpoints
-│       │   ├── db/              # Schema e conexão Drizzle
-│       │   ├── lib/             # Utilitários
-│       │   └── plugins/         # Auth, sessão
-│       └── migrations/          # Migrações Drizzle
-├── scripts/           # Scripts de deploy, backup, seed
-├── deploy/            # Documentação e configs de deploy
-└── docs/              # Documentação adicional
-```
-
----
-
-## 🎨 Design System
-
-O projeto segue um design system **"Pitch Black Mission Control"** inspirado no Google Stitch:
-
-- **Background**: `#050505` (quase preto)
-- **Surface**: `rgba(16, 16, 16, 0.7)` + `backdrop-filter: blur(12px)`
-- **Borders**: `#252525` (sutil)
-- **Primary (Emerald)**: `#4edea3` — figurinhas coladas, progresso
-- **Secondary (Amber)**: `#ffb95f` — repetidas, badges
-- **Info (Blue)**: `#3b82f6` — extras Coca-Cola
-- **Fontes**: Space Grotesk (display/números) + Be Vietnam Pro (body)
-- **Cards**: Glass morphism com blur e bordas finas
-- **Border-radius**: `8px` para cards principais, `4px` para chips
-
----
-
-## 🔌 API Endpoints Principais
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| POST | `/api/v1/auth/register` | Criar conta |
-| POST | `/api/v1/auth/login` | Login |
-| POST | `/api/v1/auth/logout` | Logout |
-| GET | `/api/v1/auth/me` | Usuário atual |
-| GET | `/api/v1/albums` | Listar álbuns do usuário |
-| POST | `/api/v1/albums` | Criar álbum |
-| GET | `/api/v1/albums/:id/dashboard` | Stats do álbum |
-| GET | `/api/v1/albums/:id/stickers` | Listar figurinhas |
-| POST | `/api/v1/albums/:id/stickers/:id/increment` | +1 figurinha |
-| POST | `/api/v1/albums/:id/stickers/:id/decrement` | −1 figurinha |
-| GET | `/api/v1/albums/:id/sections` | Stats por seção |
-| GET | `/api/v1/albums/:id/events` | Eventos recentes |
-
----
-
-## 🧪 Testes
+The frontend includes unit tests for sticker inventory calculations and collection section statistics.
 
 ```bash
-# Unit tests
 npm run test -w apps/web
-
-# Com UI
-npm run test -- --ui
 ```
 
----
+Build both applications:
 
-## 📦 Deploy
-
-Veja [deploy/DEPLOY.md](deploy/DEPLOY.md) para instruções completas de deploy em produção com Docker + systemd.
-
-Resumo rápido:
 ```bash
-npm run deploy
+npm run build:all
 ```
 
----
+## Deployment
 
-## 📝 Licença
+The repository includes self-hosted deployment configuration and operational scripts for database migration, backups and application deployment.
 
-MIT © 2026 CopaTracker26
+See the [deployment guide](deploy/DEPLOY.md) for the original infrastructure documentation.
 
----
+## Project Status
 
-## 👥 Para Desenvolvedores
+Personal engineering project developed in 2026.
 
-### Convenções de Código
-- **TypeScript** everywhere — sem `any`
-- **Tailwind CSS** para estilos — sem CSS modules
-- **Design tokens** via CSS custom properties em `apps/web/src/styles/design-system.css`
-- **Glass cards** — use `glass-card` utility class para consistência
-- **Fontes**: Space Grotesk para headlines/números, Be Vietnam Pro para body
+CopaTracker26 is an exploration of full-stack development, relational data engineering and AI-assisted software delivery. It demonstrates how coding agents can be guided through explicit specifications, persistent context and incremental implementation stages.
 
-### Adicionando uma nova tela
-1. Crie o componente em `apps/web/src/routes/`
-2. Adicione a rota em `apps/web/src/App.tsx`
-3. Siga o padrão de design da Home (glass cards, tokens Stitch, animações spring)
-4. Não invente funcionalidades — use apenas o que existe na API
-
-### Adicionando um endpoint
-1. Crie a rota em `apps/server/src/routes/`
-2. Registre em `apps/server/src/app.ts`
-3. Use Drizzle ORM para queries
-4. Valide inputs com Zod (se aplicável)
-
-### Backup do banco
-```bash
-npm run backup
-```
+The repository represents an experimental development project rather than a production-hardened commercial platform.
 
 ---
 
-<p align="center">
-  <strong>CopaTracker26</strong> — Colecione juntos. 🏆
-</p>
+Developed by [Cristian Stoenica](https://github.com/cristianstoe).
